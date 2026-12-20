@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking Management System — Live Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --vacant: #10b981;
+      --vacant-bg: rgba(16, 185, 129, 0.14);
+      --occupied: #f59e0b;
+      --occupied-bg: rgba(245, 158, 11, 0.16);
+      --reserved: #818cf8;
+      --reserved-bg: rgba(129, 140, 248, 0.16);
+      --maint: #64748b;
+      --maint-bg: rgba(100, 116, 139, 0.18);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--vacant-bg);
+      color: var(--vacant);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--vacant);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+    .btn {
+      background: var(--primary);
+      color: #082f49;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:active { transform: translateY(1px); }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #293548; }
+    .btn-danger {
+      background: var(--danger-bg);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    /* Search & Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar input, .toolbar select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+    }
+    .toolbar input { min-width: 230px; }
+    .toolbar input:focus, .toolbar select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      max-width: 440px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 50;
+      font-size: 0.9rem;
+    }
+    #toast.show { display: block; }
+    #toast.ok { border-color: var(--vacant); background: #062c22; color: #a7f3d0; }
+    #toast.err { border-color: var(--danger); background: #3b0d14; color: #fecaca; }
+
+    /* KPI row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      margin-top: 6px;
+      font-size: 1.65rem;
+      font-weight: 700;
+    }
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Cards & Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 600;
+    }
+
+    /* Forms */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #082f49;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .field input, .field select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .receipt-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      display: none;
+    }
+    .receipt-box.show { display: block; }
+
+    /* Slot Map */
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+    .lot-section { margin-bottom: 14px; }
+    .lot-section:last-child { margin-bottom: 0; }
+    .lot-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #cbd5e1;
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 7px;
+    }
+    .slot {
+      border-radius: 8px;
+      padding: 7px 6px;
+      border: 1px solid transparent;
+      font-size: 0.74rem;
+      text-align: center;
+      cursor: default;
+      transition: transform 0.1s ease;
+    }
+    .slot.Vacant { background: var(--vacant-bg); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
+    .slot.Occupied {
+      background: var(--occupied-bg);
+      border-color: rgba(245,158,11,0.55);
+      color: #fde68a;
+      cursor: pointer;
+    }
+    .slot.Occupied:hover { transform: translateY(-2px); }
+    .slot.Reserved { background: var(--reserved-bg); border-color: rgba(129,140,248,0.45); color: #c7d2fe; }
+    .slot.Maintenance { background: var(--maint-bg); border-color: rgba(100,116,139,0.5); color: #cbd5e1; }
+    .slot-num { font-weight: 700; font-size: 0.8rem; }
+    .slot-meta { opacity: 0.9; font-size: 0.7rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(15, 23, 42, 0.5);
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+    .pill-warn { background: var(--occupied-bg); color: #fcd34d; }
+    .pill-danger { background: var(--danger-bg); color: #fca5a5; }
+    .pill-ok { background: var(--vacant-bg); color: #6ee7b7; }
+
+    /* Peak hours chart */
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(12px, 1fr));
+      gap: 4px;
+      align-items: end;
+      height: 170px;
+      padding-top: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar {
+      width: 100%;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+      transition: height 0.25s ease;
+    }
+    .bar.peak {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    }
+    .bar-lbl {
+      margin-top: 5px;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Smart Parking Management System</h1>
+      <p>MySQL 8 Live Control Center &mdash; Procedures, Triggers, Views &amp; Time-Based Analytics</p>
+    </div>
+    <div class="header-actions">
+      <span class="badge-live"><span class="dot"></span> Live DB Connected</span>
+      <button class="btn btn-secondary btn-sm" onclick="refreshAll()">Refresh Now</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Vacant Slots</div>
+        <div class="kpi-value" id="kpi-vacant">--</div>
+        <div class="kpi-sub" id="kpi-slots-sub">Loading capacity...</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Sessions</div>
+        <div class="kpi-value" id="kpi-occupied">--</div>
+        <div class="kpi-sub" id="kpi-overstays-sub">--</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Collected Revenue</div>
+        <div class="kpi-value" id="kpi-revenue">--</div>
+        <div class="kpi-sub" id="kpi-revenue-sub">Across 30-day records</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Pending Dues</div>
+        <div class="kpi-value" id="kpi-pending">--</div>
+        <div class="kpi-sub" id="kpi-pending-sub">--</div>
+      </div>
+    </section>
+
+    <!-- Slot Map + Operations Forms -->
+    <section class="grid-2">
+      <!-- Visual Lot & Slot Grid -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live Lot &amp; Slot Map</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--vacant)"></span>Vacant</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--occupied)"></span>Occupied (click to exit)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--reserved)"></span>Reserved</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--maint)"></span>Maintenance</span>
+          </div>
+        </div>
+        <div id="lots-container">Loading slots...</div>
+      </div>
+
+      <!-- Operations Panel -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Gate &amp; Registration Operations</h2>
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchOpTab('park', this)">Park</button>
+            <button class="tab-btn" onclick="switchOpTab('exit', this)">Exit &amp; Pay</button>
+            <button class="tab-btn" onclick="switchOpTab('register', this)">Register</button>
+          </div>
+        </div>
+
+        <!-- Park Form -->
+        <form id="form-park" onsubmit="submitPark(event)">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="park-reg">Vehicle Registration Number</label>
+              <input id="park-reg" list="registered-vehicles" placeholder="e.g. KA01LM1007" required />
+              <datalist id="registered-vehicles"></datalist>
+            </div>
+            <div class="field full">
+              <button class="btn" type="submit">Auto-Assign Slot &amp; Park</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Exit Form -->
+        <form id="form-exit" style="display:none" onsubmit="submitExit(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label for="exit-reg">Parked Vehicle Reg Number</label>
+              <input id="exit-reg" list="parked-vehicles" placeholder="e.g. KA01AB1001" required />
+              <datalist id="parked-vehicles"></datalist>
+            </div>
+            <div class="field">
+              <label for="exit-method">Payment Method</label>
+              <select id="exit-method">
+                <option value="UPI">UPI</option>
+                <option value="Card">Card</option>
+                <option value="Cash">Cash</option>
+              </select>
+            </div>
+            <div class="field full">
+              <button class="btn" type="submit">Calculate Fee, Exit &amp; Free Slot</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" style="display:none" onsubmit="submitRegister(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label for="reg-owner">Owner Name *</label>
+              <input id="reg-owner" placeholder="Asha Rao" required />
+            </div>
+            <div class="field">
+              <label for="reg-phone">Phone *</label>
+              <input id="reg-phone" placeholder="9845001122" required />
+            </div>
+            <div class="field">
+              <label for="reg-email">Email</label>
+              <input id="reg-email" type="email" placeholder="asha@example.com" />
+            </div>
+            <div class="field">
+              <label for="reg-address">Address</label>
+              <input id="reg-address" placeholder="Indiranagar, Bengaluru" />
+            </div>
+            <div class="field">
+              <label for="reg-number">Registration Number *</label>
+              <input id="reg-number" placeholder="KA01XY9988" required />
+            </div>
+            <div class="field">
+              <label for="reg-type">Vehicle Type *</label>
+              <select id="reg-type">
+                <option value="Car">Car</option>
+                <option value="Bike">Bike</option>
+                <option value="SUV">SUV</option>
+                <option value="Truck">Truck</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-make">Make</label>
+              <input id="reg-make" placeholder="Hyundai" />
+            </div>
+            <div class="field">
+              <label for="reg-model">Model</label>
+              <input id="reg-model" placeholder="Creta" />
+            </div>
+            <div class="field full">
+              <label for="reg-color">Color</label>
+              <input id="reg-color" placeholder="White" />
+            </div>
+            <div class="field full">
+              <button class="btn" type="submit">Register Owner &amp; Vehicle</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="op-receipt" class="receipt-box"></div>
+      </div>
+    </section>
+
+    <!-- Registered Vehicles CRUD Management -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Registered Vehicles (CRUD Management)</h2>
+          <span id="veh-count-label" style="font-size:0.8rem;color:var(--muted)">Loading vehicles...</span>
+        </div>
+        <div class="toolbar">
+          <input id="veh-search" type="search" placeholder="Search reg #, owner, phone, model..." oninput="debouncedVehicleFilter()" />
+          <select id="veh-type-filter" onchange="filterVehicles()">
+            <option value="">All Types</option>
+            <option value="Bike">Bike</option>
+            <option value="Car">Car</option>
+            <option value="SUV">SUV</option>
+            <option value="Truck">Truck</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="resetVehicleFilters()">Clear</button>
+          <button class="btn btn-sm" type="button" onclick="openRegisterForm()">+ Register Vehicle</button>
+        </div>
+      </div>
+      <div id="vehicles-table-wrap" class="table-wrap">Loading vehicles...</div>
+    </section>
+
+    <!-- Reports Tabs -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Analytics &amp; Live Reports</h2>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchReportTab('occupancy', this)">Currently Parked</button>
+          <button class="tab-btn" onclick="switchReportTab('peaks', this)">Peak Hours</button>
+          <button class="tab-btn" onclick="switchReportTab('revenue', this)">Revenue &amp; Methods</button>
+          <button class="tab-btn" onclick="switchReportTab('overstays', this)">Overstays &amp; Pending</button>
+          <button class="tab-btn" onclick="switchReportTab('insights', this)">Top Parkers &amp; Types</button>
+        </div>
+      </div>
+
+      <div id="rep-occupancy" class="rep-panel table-wrap"></div>
+      <div id="rep-peaks" class="rep-panel" style="display:none"></div>
+      <div id="rep-revenue" class="rep-panel" style="display:none"></div>
+      <div id="rep-overstays" class="rep-panel" style="display:none"></div>
+      <div id="rep-insights" class="rep-panel" style="display:none"></div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <!-- Edit Vehicle & Owner Modal -->
+  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit Vehicle &amp; Owner Details</h3>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="closeEditModal()">Close</button>
+      </div>
+      <form id="form-edit-vehicle" onsubmit="submitVehicleUpdate(event)">
+        <input type="hidden" id="edit-vehicle-id" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="edit-reg-number">Registration Number *</label>
+            <input id="edit-reg-number" required />
+          </div>
+          <div class="field">
+            <label for="edit-vehicle-type">Vehicle Type *</label>
+            <select id="edit-vehicle-type">
+              <option value="Bike">Bike</option>
+              <option value="Car">Car</option>
+              <option value="SUV">SUV</option>
+              <option value="Truck">Truck</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edit-make">Make</label>
+            <input id="edit-make" />
+          </div>
+          <div class="field">
+            <label for="edit-model">Model</label>
+            <input id="edit-model" />
+          </div>
+          <div class="field">
+            <label for="edit-color">Color</label>
+            <input id="edit-color" />
+          </div>
+          <div class="field">
+            <label for="edit-owner-name">Owner Name *</label>
+            <input id="edit-owner-name" required />
+          </div>
+          <div class="field">
+            <label for="edit-owner-phone">Phone *</label>
+            <input id="edit-owner-phone" required />
+          </div>
+          <div class="field">
+            <label for="edit-owner-email">Email</label>
+            <input id="edit-owner-email" type="email" />
+          </div>
+          <div class="field full">
+            <label for="edit-owner-address">Address</label>
+            <input id="edit-owner-address" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" onclick="closeEditModal()">Cancel</button>
+          <button class="btn" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:440px">
+      <div class="modal-header">
+        <h3>Confirm Vehicle Deletion</h3>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="closeDeleteModal()">Close</button>
+      </div>
+      <p id="delete-confirm-text" style="margin:0;font-size:0.9rem;color:#cbd5e1"></p>
+      <p id="delete-fk-note" style="margin:8px 0 0;font-size:0.82rem;color:var(--muted)"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" type="button" onclick="confirmVehicleDelete()">Delete Vehicle</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let latestState = null;
+    let vehicleCache = [];
+    let pendingDeleteId = null;
+    let filterTimer = null;
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "show " + (isError ? "err" : "ok");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.className = ""; }, 4500);
+    }
+
+    function switchOpTab(tab, btn) {
+      ["park", "exit", "register"].forEach(t => {
+        document.getElementById("form-" + t).style.display = (t === tab) ? "block" : "none";
+      });
+      btn.parentElement.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function switchReportTab(tab, btn) {
+      ["occupancy", "peaks", "revenue", "overstays", "insights"].forEach(t => {
+        document.getElementById("rep-" + t).style.display = (t === tab) ? "block" : "none";
+      });
+      btn.parentElement.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function selectForExit(regNumber) {
+      const exitTabBtn = document.querySelector(".tabs button:nth-child(2)");
+      switchOpTab("exit", exitTabBtn);
+      document.getElementById("exit-reg").value = regNumber;
+      document.getElementById("exit-reg").focus();
+      showToast(`Selected ${regNumber} for exit.`);
+    }
+
+    async function api(path, payload = null) {
+      const opts = payload
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+        : { method: "GET" };
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function showReceipt(html) {
+      const box = document.getElementById("op-receipt");
+      box.innerHTML = html;
+      box.classList.add("show");
+    }
+
+    async function submitPark(e) {
+      e.preventDefault();
+      const reg = document.getElementById("park-reg").value.trim();
+      try {
+        const res = await api("/api/park", { reg_number: reg });
+        const r = res.result;
+        showReceipt(`<strong>Parked:</strong> ${r.reg_number} (${r.vehicle_type}) assigned to <strong>${r.lot_name} &rarr; ${r.slot_number}</strong> at ${r.entry_time}`);
+        showToast(`Vehicle ${r.reg_number} parked in ${r.slot_number}`);
+        document.getElementById("park-reg").value = "";
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function submitExit(e) {
+      e.preventDefault();
+      const reg = document.getElementById("exit-reg").value.trim();
+      const method = document.getElementById("exit-method").value;
+      try {
+        const res = await api("/api/exit", { reg_number: reg, payment_method: method });
+        const r = res.result;
+        showReceipt(`<strong>Exit Receipt:</strong> ${r.reg_number} &bull; Duration: <strong>${r.duration_minutes} min</strong> &bull; Fee: <strong>&#8377;${Number(r.fee).toFixed(2)}</strong> (${r.payment_method} - ${r.payment_status})`);
+        showToast(`Exited ${r.reg_number} — Fee ₹${Number(r.fee).toFixed(2)}`);
+        document.getElementById("exit-reg").value = "";
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function submitRegister(e) {
+      e.preventDefault();
+      const ownerName = document.getElementById("reg-owner").value.trim();
+      const phone = document.getElementById("reg-phone").value.trim();
+      const regNumber = document.getElementById("reg-number").value.trim().toUpperCase();
+
+      if (!ownerName || !phone || !regNumber) {
+        showToast("Owner name, phone, and registration number are required.", true);
+        return;
+      }
+      if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
+        showToast("Please enter a valid phone number (7 to 20 digits).", true);
+        return;
+      }
+      if (!/^[A-Z0-9\-]{4,20}$/.test(regNumber)) {
+        showToast("Please enter a valid registration number (e.g. KA01XY9988).", true);
+        return;
+      }
+
+      const payload = {
+        owner_name: ownerName,
+        phone: phone,
+        email: document.getElementById("reg-email").value.trim(),
+        address: document.getElementById("reg-address").value.trim(),
+        reg_number: regNumber,
+        vehicle_type: document.getElementById("reg-type").value,
+        make: document.getElementById("reg-make").value.trim(),
+        model: document.getElementById("reg-model").value.trim(),
+        color: document.getElementById("reg-color").value.trim()
+      };
+      try {
+        const res = await api("/api/register", payload);
+        const r = res.result;
+        showReceipt(`<strong>Registered:</strong> ${esc(r.reg_number)} (${esc(r.vehicle_type)}) &bull; Owner ID #${r.owner_id}, Vehicle ID #${r.vehicle_id}`);
+        showToast(`Registered ${r.reg_number} successfully`);
+        e.target.reset();
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function openRegisterForm() {
+      const regTabBtn = document.querySelector(".tabs button:nth-child(3)");
+      switchOpTab("register", regTabBtn);
+      document.getElementById("reg-owner").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderVehiclesTable(vehicles) {
+      vehicleCache = vehicles || [];
+      const countEl = document.getElementById("veh-count-label");
+      const wrapEl = document.getElementById("vehicles-table-wrap");
+      countEl.textContent = `Showing ${vehicleCache.length} registered vehicle${vehicleCache.length === 1 ? "" : "s"}`;
+
+      if (!vehicleCache.length) {
+        wrapEl.innerHTML = `<p style="color:var(--muted);margin:6px 0">No matching vehicles found.</p>`;
+        return;
+      }
+
+      wrapEl.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Reg #</th>
+              <th>Type</th>
+              <th>Make &amp; Model</th>
+              <th>Color</th>
+              <th>Owner</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Parking History</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${vehicleCache.map(v => {
+              const makeModel = [v.make, v.model].filter(Boolean).join(" ") || "-";
+              let historyBadge = `<span class="pill pill-ok">0 sessions</span>`;
+              if (Number(v.active_sessions) > 0) {
+                historyBadge = `<span class="pill pill-warn">Parked (${v.total_sessions} total)</span>`;
+              } else if (Number(v.total_sessions) > 0) {
+                historyBadge = `<span class="pill" style="background:var(--surface-2);color:#cbd5e1">${v.total_sessions} session${Number(v.total_sessions) === 1 ? "" : "s"}</span>`;
+              }
+              return `
+                <tr>
+                  <td><strong>${esc(v.reg_number)}</strong></td>
+                  <td>${esc(v.vehicle_type)}</td>
+                  <td>${esc(makeModel)}</td>
+                  <td>${esc(v.color || "-")}</td>
+                  <td>${esc(v.owner_name)}</td>
+                  <td>${esc(v.owner_phone)}</td>
+                  <td>${esc(v.owner_email || "-")}</td>
+                  <td>${historyBadge}</td>
+                  <td>
+                    <div class="actions-cell">
+                      <button class="btn btn-secondary btn-sm" type="button" onclick="openEditModal(${v.vehicle_id})">Edit</button>
+                      <button class="btn btn-danger btn-sm" type="button" onclick="openDeleteModal(${v.vehicle_id})">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function filterVehicles() {
+      const q = document.getElementById("veh-search").value.trim();
+      const t = document.getElementById("veh-type-filter").value;
+      try {
+        const params = new URLSearchParams();
+        if (q) params.set("q", q);
+        if (t) params.set("type", t);
+        const data = await api("/api/vehicles" + (params.toString() ? "?" + params.toString() : ""));
+        renderVehiclesTable(data.vehicles);
+      } catch (err) {
+        showToast("Filter failed: " + err.message, true);
+      }
+    }
+
+    function debouncedVehicleFilter() {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(filterVehicles, 220);
+    }
+
+    function resetVehicleFilters() {
+      document.getElementById("veh-search").value = "";
+      document.getElementById("veh-type-filter").value = "";
+      filterVehicles();
+    }
+
+    function openEditModal(vehicleId) {
+      const v = vehicleCache.find(item => item.vehicle_id === vehicleId);
+      if (!v) return;
+      document.getElementById("edit-vehicle-id").value = v.vehicle_id;
+      document.getElementById("edit-reg-number").value = v.reg_number || "";
+      document.getElementById("edit-vehicle-type").value = v.vehicle_type || "Car";
+      document.getElementById("edit-make").value = v.make || "";
+      document.getElementById("edit-model").value = v.model || "";
+      document.getElementById("edit-color").value = v.color || "";
+      document.getElementById("edit-owner-name").value = v.owner_name || "";
+      document.getElementById("edit-owner-phone").value = v.owner_phone || "";
+      document.getElementById("edit-owner-email").value = v.owner_email || "";
+      document.getElementById("edit-owner-address").value = v.owner_address || "";
+      document.getElementById("edit-modal").classList.add("show");
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal").classList.remove("show");
+    }
+
+    async function submitVehicleUpdate(e) {
+      e.preventDefault();
+      const regNumber = document.getElementById("edit-reg-number").value.trim().toUpperCase();
+      const ownerName = document.getElementById("edit-owner-name").value.trim();
+      const phone = document.getElementById("edit-owner-phone").value.trim();
+
+      if (!ownerName || !phone || !regNumber) {
+        showToast("Owner name, phone, and registration number are required.", true);
+        return;
+      }
+      if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
+        showToast("Please enter a valid phone number (7 to 20 digits).", true);
+        return;
+      }
+
+      const payload = {
+        vehicle_id: Number(document.getElementById("edit-vehicle-id").value),
+        reg_number: regNumber,
+        vehicle_type: document.getElementById("edit-vehicle-type").value,
+        make: document.getElementById("edit-make").value.trim(),
+        model: document.getElementById("edit-model").value.trim(),
+        color: document.getElementById("edit-color").value.trim(),
+        owner_name: ownerName,
+        phone: phone,
+        email: document.getElementById("edit-owner-email").value.trim(),
+        address: document.getElementById("edit-owner-address").value.trim()
+      };
+
+      try {
+        const res = await api("/api/vehicles/update", payload);
+        closeEditModal();
+        showToast(`Updated ${res.result.reg_number} successfully.`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function openDeleteModal(vehicleId) {
+      const v = vehicleCache.find(item => item.vehicle_id === vehicleId);
+      if (!v) return;
+      pendingDeleteId = vehicleId;
+      document.getElementById("delete-confirm-text").textContent =
+        `Are you sure you want to delete vehicle ${v.reg_number} (${v.vehicle_type}) owned by ${v.owner_name}?`;
+      const sessions = Number(v.total_sessions || 0);
+      document.getElementById("delete-fk-note").textContent = sessions > 0
+        ? `Note: This vehicle has ${sessions} parking record(s). Database foreign-key constraint (ON DELETE RESTRICT) prevents deletion to preserve audit history.`
+        : `This vehicle has 0 parking records and can be safely deleted.`;
+      document.getElementById("delete-modal").classList.add("show");
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById("delete-modal").classList.remove("show");
+    }
+
+    async function confirmVehicleDelete() {
+      if (!pendingDeleteId) return;
+      try {
+        const res = await api("/api/vehicles/delete", { vehicle_id: pendingDeleteId });
+        closeDeleteModal();
+        showToast(`Deleted vehicle ${res.deleted.reg_number}.`);
+        await refreshAll();
+      } catch (err) {
+        closeDeleteModal();
+        showToast(err.message, true);
+      }
+    }
+
+    async function settlePayment(paymentId) {
+      try {
+        await api("/api/settle-payment", { payment_id: paymentId });
+        showToast(`Payment #${paymentId} marked Paid.`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function renderDashboard(data) {
+      latestState = data;
+      const s = data.summary;
+      document.getElementById("kpi-vacant").textContent = `${s.vacant_slots} / ${s.total_slots}`;
+      document.getElementById("kpi-slots-sub").textContent = `Reserved: ${s.reserved_slots} | Maintenance: ${s.maintenance_slots}`;
+      document.getElementById("kpi-occupied").textContent = s.occupied_slots;
+      document.getElementById("kpi-overstays-sub").textContent = `Active >24h overstays: ${data.overstays.filter(o => o.overstay_status === 'Active Overstay').length}`;
+      document.getElementById("kpi-revenue").textContent = `₹${Number(s.collected_revenue).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+      document.getElementById("kpi-revenue-sub").textContent = `${s.completed_sessions} completed sessions`;
+      document.getElementById("kpi-pending").textContent = `₹${Number(s.pending_revenue).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+      document.getElementById("kpi-pending-sub").textContent = `${data.pending_payments.length} pending invoice(s)`;
+
+      // Populate datalists
+      document.getElementById("registered-vehicles").innerHTML = data.parkable_vehicles
+        .map(v => `<option value="${v.reg_number}">${v.vehicle_type} - ${v.make || ""} ${v.model || ""}</option>`)
+        .join("");
+      document.getElementById("parked-vehicles").innerHTML = data.occupancy
+        .map(o => `<option value="${o.reg_number}">${o.slot_number} (${o.lot_name})</option>`)
+        .join("");
+
+      // Render Lot & Slot Grid
+      const lotMap = {};
+      data.lots.forEach(l => { lotMap[l.lot_id] = { ...l, slots: [] }; });
+      data.slots.forEach(sl => { if (lotMap[sl.lot_id]) lotMap[sl.lot_id].slots.push(sl); });
+
+      document.getElementById("lots-container").innerHTML = Object.values(lotMap).map(lot => `
+        <div class="lot-section">
+          <div class="lot-title">
+            <span>${lot.lot_name} <span style="color:var(--muted);font-weight:400">(${lot.location})</span></span>
+            <span style="color:var(--muted)">${lot.occupied}/${lot.total_capacity} occupied (${lot.occupancy_pct_of_capacity}%)</span>
+          </div>
+          <div class="slot-grid">
+            ${lot.slots.map(sl => {
+              const title = sl.reg_number
+                ? `${sl.slot_number} (${sl.slot_type}) — ${sl.reg_number} (${sl.running_minutes} min). Click to select for exit.`
+                : `${sl.slot_number} (${sl.slot_type}) — ${sl.status}`;
+              const click = sl.reg_number ? `onclick="selectForExit('${sl.reg_number}')"` : "";
+              return `<div class="slot ${sl.status}" title="${title}" ${click}>
+                <div class="slot-num">${sl.slot_number}</div>
+                <div class="slot-meta">${sl.reg_number ? sl.reg_number : sl.slot_type}</div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      // Render Vehicles CRUD Table (preserve active filters if set)
+      const activeSearch = document.getElementById("veh-search").value.trim();
+      const activeType = document.getElementById("veh-type-filter").value;
+      if (activeSearch || activeType) {
+        filterVehicles();
+      } else {
+        renderVehiclesTable(data.vehicles || []);
+      }
+
+      // Report 1: Currently Parked
+      document.getElementById("rep-occupancy").innerHTML = data.occupancy.length ? `
+        <table>
+          <thead><tr><th>Reg #</th><th>Type</th><th>Owner</th><th>Lot &amp; Slot</th><th>Entry Time</th><th>Running</th><th>Est. Fee</th><th>Action</th></tr></thead>
+          <tbody>
+            ${data.occupancy.map(o => {
+              const hrs = Math.floor(o.running_minutes / 60);
+              const mins = String(o.running_minutes % 60).padStart(2, "0");
+              const isOver = o.running_minutes > 1440;
+              return `<tr>
+                <td><strong>${o.reg_number}</strong></td>
+                <td>${o.vehicle_type}</td>
+                <td>${o.owner_name} (${o.owner_phone})</td>
+                <td>${o.lot_name} &bull; <strong>${o.slot_number}</strong></td>
+                <td>${o.entry_time}</td>
+                <td>${hrs}h ${mins}m ${isOver ? '<span class="pill pill-danger">Overstay</span>' : ''}</td>
+                <td><strong>₹${Number(o.estimated_fee).toFixed(2)}</strong></td>
+                <td><button class="btn btn-sm" onclick="selectForExit('${o.reg_number}')">Exit</button></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      ` : `<p style="color:var(--muted)">No vehicles currently parked.</p>`;
+
+      // Report 2: Peak Hours Chart + Table
+      const maxEntries = Math.max(1, ...data.peak_hours.map(h => h.entry_count));
+      document.getElementById("rep-peaks").innerHTML = `
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px">
+          Hourly entries across 30 days (gold bars = Top 4 entry peak hours via <code>RANK()</code>)
+        </div>
+        <div class="chart-bars">
+          ${data.peak_hours.map(h => {
+            const pct = Math.max(3, Math.round((h.entry_count / maxEntries) * 140));
+            const isPeak = h.entry_rank <= 4 && h.entry_count > 0;
+            return `<div class="bar-col" title="${h.time_window}: ${h.entry_count} entries (Rank #${h.entry_rank}), Avg Concurrent: ${h.avg_concurrent_vehicles}">
+              <div class="bar ${isPeak ? 'peak' : ''}" style="height:${pct}px"></div>
+              <div class="bar-lbl">${h.time_window.slice(0,2)}</div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead><tr><th>Hour Window</th><th>Entries</th><th>Avg Concurrent</th><th>Peak Concurrent</th><th>Entry Rank</th><th>Concurrency Rank</th></tr></thead>
+            <tbody>
+              ${data.peak_hours.filter(h => h.entry_count > 0 || h.avg_concurrent_vehicles > 0).sort((a,b) => a.entry_rank - b.entry_rank).slice(0, 10).map(h => `
+                <tr>
+                  <td><strong>${h.time_window}</strong></td>
+                  <td>${h.entry_count}</td>
+                  <td>${h.avg_concurrent_vehicles}</td>
+                  <td>${h.peak_concurrent_vehicles}</td>
+                  <td>#${h.entry_rank}</td>
+                  <td>#${h.concurrency_rank}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      // Report 3: Revenue & Methods
+      document.getElementById("rep-revenue").innerHTML = `
+        <div class="grid-2">
+          <div class="table-wrap">
+            <h3 style="margin:0 0 8px;font-size:0.9rem">Daily Revenue (Last 12 Active Days)</h3>
+            <table>
+              <thead><tr><th>Date</th><th>Sessions</th><th>Billed</th><th>Collected</th><th>Pending</th></tr></thead>
+              <tbody>
+                ${data.daily_revenue.map(d => `
+                  <tr>
+                    <td>${d.revenue_date}</td>
+                    <td>${d.completed_sessions}</td>
+                    <td>₹${Number(d.total_billed).toFixed(2)}</td>
+                    <td>₹${Number(d.collected_revenue).toFixed(2)}</td>
+                    <td>${Number(d.pending_amount) > 0 ? `<span class="pill pill-warn">₹${Number(d.pending_amount).toFixed(2)}</span>` : "₹0.00"}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <h3 style="margin:0 0 8px;font-size:0.9rem">Revenue by Payment Method</h3>
+            <table>
+              <thead><tr><th>Method</th><th>Txns</th><th>Collected</th><th>Pending</th><th>Share</th></tr></thead>
+              <tbody>
+                ${data.payment_methods.map(m => `
+                  <tr>
+                    <td><strong>${m.payment_method}</strong></td>
+                    <td>${m.total_transactions}</td>
+                    <td>₹${Number(m.collected_revenue).toFixed(2)}</td>
+                    <td>₹${Number(m.pending_revenue).toFixed(2)}</td>
+                    <td>${m.share_of_collected_pct}%</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      // Report 4: Overstays & Pending Payments
+      document.getElementById("rep-overstays").innerHTML = `
+        <div class="grid-2">
+          <div class="table-wrap">
+            <h3 style="margin:0 0 8px;font-size:0.9rem">Overstay Vehicles (&gt; 24 hrs)</h3>
+            <table>
+              <thead><tr><th>Reg #</th><th>Type</th><th>Lot / Slot</th><th>Hours</th><th>Status</th><th>Fee/Est.</th></tr></thead>
+              <tbody>
+                ${data.overstays.map(o => `
+                  <tr>
+                    <td><strong>${o.reg_number}</strong></td>
+                    <td>${o.vehicle_type}</td>
+                    <td>${o.lot_name} (${o.slot_number})</td>
+                    <td>${o.duration_hours}h</td>
+                    <td><span class="pill ${o.overstay_status === 'Active Overstay' ? 'pill-danger' : 'pill-warn'}">${o.overstay_status}</span></td>
+                    <td>₹${Number(o.fee_or_estimate).toFixed(2)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <h3 style="margin:0 0 8px;font-size:0.9rem">Pending Payments</h3>
+            ${data.pending_payments.length ? `
+            <table>
+              <thead><tr><th>ID</th><th>Reg #</th><th>Owner</th><th>Method</th><th>Due</th><th>Action</th></tr></thead>
+              <tbody>
+                ${data.pending_payments.map(p => `
+                  <tr>
+                    <td>#${p.payment_id}</td>
+                    <td><strong>${p.reg_number}</strong></td>
+                    <td>${p.owner_name}</td>
+                    <td>${p.payment_method}</td>
+                    <td><strong>₹${Number(p.amount_due).toFixed(2)}</strong></td>
+                    <td><button class="btn btn-sm" onclick="settlePayment(${p.payment_id})">Mark Paid</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>` : `<p style="color:var(--muted)">All payments settled!</p>`}
+          </div>
+        </div>
+      `;
+
+      // Report 5: Top Parkers & Vehicle Types
+      document.getElementById("rep-insights").innerHTML = `
+        <div class="grid-2">
+          <div class="table-wrap">
+            <h3 style="margin:0 0 8px;font-size:0.9rem">Top 5 Frequent Parkers</h3>
+            <table>
+              <thead><tr><th>Owner</th><th>Phone</th><th>Vehicles</th><th>Visits</th><th>Hours</th><th>Total Billed</th></tr></thead>
+              <tbody>
+                ${data.top_parkers.map(p => `
+                  <tr>
+                    <td><strong>${p.owner_name}</strong></td>
+                    <td>${p.phone}</td>
+                    <td>${p.vehicles_owned}</td>
+                    <td>${p.total_visits}</td>
+                    <td>${p.total_hours_parked}h</td>
+                    <td>₹${Number(p.total_fee_billed).toFixed(2)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <h3 style="margin:0 0 8px;font-size:0.9rem">Average Duration by Vehicle Type</h3>
+            <table>
+              <thead><tr><th>Type</th><th>Sessions</th><th>Avg Min</th><th>Avg Hrs</th><th>Avg Fee</th></tr></thead>
+              <tbody>
+                ${data.avg_by_type.map(t => `
+                  <tr>
+                    <td><strong>${t.vehicle_type}</strong></td>
+                    <td>${t.completed_sessions}</td>
+                    <td>${t.avg_duration_minutes}</td>
+                    <td>${t.avg_duration_hours}h</td>
+                    <td>₹${Number(t.avg_fee).toFixed(2)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function refreshAll() {
+      try {
+        const data = await api("/api/dashboard");
+        renderDashboard(data);
+      } catch (err) {
+        showToast("Refresh error: " + err.message, true);
+      }
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 15000);
+  </script>
+</body>
+</html>
