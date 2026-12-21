@@ -133,18 +133,23 @@ python cli.py exit --reg-number KA01ZZ9999 --method UPI
 python cli.py report --kind all
 ```
 
-### 3. Interactive Web Dashboard (with Full Vehicle CRUD)
-Start the local web server (auto-opens `http://127.0.0.1:8080`):
+### 3. Interactive Web Dashboard (Driver & Worker Login)
+Start the local web server (auto-loads missing procedures/views and opens `http://127.0.0.1:8080`, or falls back to an available port if 8080 is occupied):
 
 ```bash
-python web_app.py --host 127.0.0.1 --port 3306 --user root --password "<your_password>" --web-port 8080
+python web_app.py --host 127.0.0.1 --port 3306 --user root --reset-db
 ```
-*(Use `--port 3307` if running against a secondary/portable MySQL instance.)*
+*(After the initial reset, you can run `python web_app.py --user root` without `--reset-db`. It will prompt for your MySQL password if omitted.)*
 
-The web dashboard supports:
-- **Vehicle CRUD Management**: Register (`Create`), search & filter registered vehicles (`Read`), edit vehicle & owner details (`Update`), and delete unreferenced vehicles (`Delete`) with MySQL `ON DELETE RESTRICT` foreign-key protection.
-- **Gate Operations**: Auto-assign slots (`park_vehicle`) and process exit + fee receipt (`exit_vehicle`).
-- **Live Slot Map & Analytics**: 60-slot visual grid, pending payment settlement, peak hours chart, overstays, and top parkers.
+**Web Logins (Right Side of Header):**
+- **Worker Login (1 fixed account):** `worker@smartpark.com` / `worker123`
+  - Decides exit & payment (`Paid` vs `Left Unpaid / Pending`).
+  - Views **Gmail/Email & Phone Number** of drivers who exited without paying and settles dues.
+  - Tracks **Today's Collected** revenue and selects any past date in **Daily Revenue History** to view itemized collections.
+  - Manages full **Vehicle CRUD** (Create, Read/Search, Update, FK-safe Delete).
+- **Driver Login:** Phone Number (or Email) + Registered Number Plate (e.g., `9810100007` + `KA01LM1007`).
+  - Shows available parking bays matching that specific vehicle's type (`Bike`, `Car`, `SUV`, `Truck`) across the 3 parking lots and lets the driver pick their exact spot (`park_vehicle_in_slot`).
+  - Drivers cannot exit or mark payments paid (Worker-only).
 
 ### 4. Python Integration & Concurrency Tests
 ```bash

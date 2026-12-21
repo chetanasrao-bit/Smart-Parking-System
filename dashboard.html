@@ -1,261 +1,247 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Parking Management System — Live Dashboard</title>
+  <title>Smart Parking System</title>
   <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #283548;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-hover: #0ea5e9;
-      --vacant: #10b981;
-      --vacant-bg: rgba(16, 185, 129, 0.14);
-      --occupied: #f59e0b;
-      --occupied-bg: rgba(245, 158, 11, 0.16);
-      --reserved: #818cf8;
-      --reserved-bg: rgba(129, 140, 248, 0.16);
-      --maint: #64748b;
-      --maint-bg: rgba(100, 116, 139, 0.18);
-      --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.14);
+    * {
+      box-sizing: border-box;
     }
 
-    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      background-color: #121316;
+      color: #f3f4f6;
+      font-size: 14px;
       line-height: 1.45;
     }
 
-    header {
-      background: linear-gradient(90deg, #0f172a 0%, #172554 100%);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
+    /* Top Header Bar (login button on right side) */
+    .topbar {
+      background-color: #181a1f;
+      border-bottom: 1px solid #2b2e35;
+      padding: 14px 24px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 20;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      letter-spacing: -0.01em;
-    }
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .badge-live {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--vacant-bg);
-      color: var(--vacant);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--vacant);
-      animation: pulse 1.8s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
+      z-index: 30;
     }
 
-    main {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 20px 24px 48px;
+    .brand {
       display: flex;
-      flex-direction: column;
-      gap: 20px;
+      align-items: center;
+      gap: 12px;
     }
 
-    button, input, select {
-      font: inherit;
-    }
-    .btn {
-      background: var(--primary);
-      color: #082f49;
-      font-weight: 600;
-      border: none;
+    .logo-mark {
+      width: 34px;
+      height: 34px;
       border-radius: 8px;
-      padding: 9px 14px;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.08s ease;
-    }
-    .btn:hover { background: var(--primary-hover); }
-    .btn:active { transform: translateY(1px); }
-    .btn-secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { background: #293548; }
-    .btn-danger {
-      background: var(--danger-bg);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-    }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 0.78rem;
-      border-radius: 6px;
-    }
-
-    /* Search & Filter Toolbar */
-    .toolbar {
+      background-color: #cbf229;
+      color: #111214;
+      font-weight: 800;
+      font-size: 18px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .toolbar input, .toolbar select {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 0.85rem;
-    }
-    .toolbar input { min-width: 230px; }
-    .toolbar input:focus, .toolbar select:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-    .actions-cell {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    /* Modal Dialog */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.75);
-      display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      z-index: 60;
     }
-    .modal-backdrop.show { display: flex; }
-    .modal-card {
-      width: 100%;
-      max-width: 560px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .modal-header h3 {
+
+    .brand h1 {
       margin: 0;
-      font-size: 1.05rem;
-    }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    /* Toast notification */
-    #toast {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      max-width: 440px;
-      padding: 13px 16px;
-      border-radius: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-      display: none;
-      z-index: 50;
-      font-size: 0.9rem;
-    }
-    #toast.show { display: block; }
-    #toast.ok { border-color: var(--vacant); background: #062c22; color: #a7f3d0; }
-    #toast.err { border-color: var(--danger); background: #3b0d14; color: #fecaca; }
-
-    /* KPI row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-    }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-    }
-    .kpi-label {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-    .kpi-value {
-      margin-top: 6px;
-      font-size: 1.65rem;
+      font-size: 18px;
       font-weight: 700;
     }
-    .kpi-sub {
-      margin-top: 4px;
-      font-size: 0.8rem;
-      color: var(--muted);
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: #9ca3af;
     }
 
-    /* Cards & Grid */
-    .grid-2 {
+    .auth-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .user-badge {
+      background-color: #23262d;
+      border: 1px solid #353942;
+      color: #e5e7eb;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .user-badge strong {
+      color: #cbf229;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    /* Buttons & Pills */
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .btn {
+      background-color: #cbf229;
+      color: #111214;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background-color: #d8fa45;
+    }
+
+    .btn-white {
+      background-color: #f3f4f6;
+      color: #111214;
+    }
+
+    .btn-white:hover {
+      background-color: #ffffff;
+    }
+
+    .btn-dark {
+      background-color: #252830;
+      color: #f3f4f6;
+      border: 1px solid #383c47;
+    }
+
+    .btn-dark:hover {
+      background-color: #2f333d;
+    }
+
+    .btn-danger {
+      background-color: #3a181b;
+      color: #fca5a5;
+      border: 1px solid #7f1d1d;
+    }
+
+    .btn-danger:hover {
+      background-color: #522126;
+    }
+
+    .btn-warn {
+      background-color: #382a12;
+      color: #fcd34d;
+      border: 1px solid #92400e;
+    }
+
+    .btn-warn:hover {
+      background-color: #4d3917;
+    }
+
+    .btn-sm {
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+
+    /* Alert Toast */
+    .banner {
+      padding: 11px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+      font-size: 13.5px;
+    }
+
+    .banner.show {
+      display: block;
+    }
+
+    .banner.ok {
+      background-color: #1b2814;
+      border: 1px solid #6b8e1f;
+      color: #d9f99d;
+    }
+
+    .banner.err {
+      background-color: #36171a;
+      border: 1px solid #b91c1c;
+      color: #fecaca;
+    }
+
+    /* Cards & Layout */
+    .kpi-row {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background-color: #1b1d21;
+      border: 1px solid #2b2e35;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 5px;
+      color: #ffffff;
+    }
+
+    .kpi-value.accent {
+      color: #cbf229;
+    }
+
+    .kpi-sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
       gap: 18px;
       align-items: start;
     }
-    @media (max-width: 1020px) {
-      .grid-2 { grid-template-columns: 1fr; }
+
+    @media (max-width: 980px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
     }
+
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background-color: #1b1d21;
+      border: 1px solid #2b2e35;
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 18px;
+      margin-bottom: 18px;
     }
+
     .card-header {
       display: flex;
       justify-content: space-between;
@@ -264,480 +250,855 @@
       gap: 10px;
       margin-bottom: 14px;
     }
+
     .card-title {
       margin: 0;
-      font-size: 1.02rem;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* Level / Lot Pills (matching reference image) */
+    .pill-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .pill-tab {
+      background-color: #23262d;
+      color: #d1d5db;
+      border: 1px solid #343842;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 13px;
       font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-tab.active {
+      background-color: #cbf229;
+      color: #111214;
+      border-color: #cbf229;
+    }
+
+    /* Two-Row Parking Bay Map (matching reference image) */
+    .bay-board {
+      background-color: #15171a;
+      border: 1px solid #2b2e35;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .bay-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px;
+    }
+
+    .lane-divider {
+      margin: 12px 0;
+      border-top: 2px dashed #3b404a;
+      text-align: center;
+      position: relative;
+      height: 10px;
+    }
+
+    .lane-divider span {
+      position: relative;
+      top: -10px;
+      background-color: #15171a;
+      padding: 0 10px;
+      font-size: 11px;
+      color: #6b7280;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .bay {
+      border: 1px solid #363a44;
+      border-radius: 6px;
+      padding: 10px 6px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      background-color: #1f2228;
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .bay-num {
+      font-weight: 700;
+      font-size: 13px;
+      color: #e5e7eb;
+    }
+
+    .bay-type {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .bay-state {
+      font-size: 10.5px;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Available clickable bay */
+    .bay.selectable {
+      border-color: #6e881a;
+      background-color: #1e2219;
+      cursor: pointer;
+    }
+
+    .bay.selectable:hover {
+      border-color: #cbf229;
+      background-color: #262c1b;
+    }
+
+    .bay.selectable .bay-state {
+      color: #cbf229;
+    }
+
+    /* Currently selected bay by driver */
+    .bay.selected {
+      background-color: #cbf229;
+      border-color: #cbf229;
+      color: #111214;
+      cursor: pointer;
+    }
+
+    .bay.selected .bay-num,
+    .bay.selected .bay-type,
+    .bay.selected .bay-state {
+      color: #111214;
+    }
+
+    /* Hazard stripes for Occupied / Reserved / Maintenance (matching reference) */
+    .bay.Occupied {
+      background: repeating-linear-gradient(-45deg,
+          #1e2018,
+          #1e2018 7px,
+          #4c5816 7px,
+          #4c5816 14px);
+      border-color: #7c8c23;
+    }
+
+    .bay.Occupied.worker-click {
+      cursor: pointer;
+    }
+
+    .bay.Occupied.worker-click:hover {
+      border-color: #cbf229;
+    }
+
+    .bay.Occupied .bay-state {
+      color: #e5f58c;
+    }
+
+    .bay.own-car {
+      border: 2px solid #f3f4f6;
+      background: #2b2f38;
+    }
+
+    .bay.own-car .bay-state {
+      color: #cbf229;
+    }
+
+    .bay.Reserved,
+    .bay.Maintenance {
+      background: repeating-linear-gradient(-45deg,
+          #1a1c20,
+          #1a1c20 7px,
+          #2b2e36 7px,
+          #2b2e36 14px);
+      border-color: #3a3f4b;
+      opacity: 0.78;
+    }
+
+    .bay.dimmed {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .legend-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 12px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: middle;
     }
 
     /* Forms */
-    .tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #082f49;
-      border-color: var(--primary);
-      font-weight: 600;
-    }
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
     @media (max-width: 560px) {
-      .form-grid { grid-template-columns: 1fr; }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
     }
+
     .field {
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
-    .field.full { grid-column: 1 / -1; }
-    .field label {
-      font-size: 0.78rem;
-      color: var(--muted);
+
+    .field.full {
+      grid-column: 1 / -1;
     }
-    .field input, .field select {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
+
+    .field label {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .field input,
+    .field select {
+      background-color: #121316;
+      color: #f3f4f6;
+      border: 1px solid #323640;
       border-radius: 8px;
       padding: 8px 10px;
-      font-size: 0.88rem;
+      font-size: 13.5px;
     }
-    .field input:focus, .field select:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-    .receipt-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-size: 0.85rem;
-      display: none;
-    }
-    .receipt-box.show { display: block; }
 
-    /* Slot Map */
-    .legend {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.78rem;
-      color: var(--muted);
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: #cbf229;
     }
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-    }
-    .lot-section { margin-bottom: 14px; }
-    .lot-section:last-child { margin-bottom: 0; }
-    .lot-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.86rem;
-      font-weight: 600;
-      margin-bottom: 8px;
-      color: #cbd5e1;
-    }
-    .slot-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-      gap: 7px;
-    }
-    .slot {
-      border-radius: 8px;
-      padding: 7px 6px;
-      border: 1px solid transparent;
-      font-size: 0.74rem;
-      text-align: center;
-      cursor: default;
-      transition: transform 0.1s ease;
-    }
-    .slot.Vacant { background: var(--vacant-bg); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
-    .slot.Occupied {
-      background: var(--occupied-bg);
-      border-color: rgba(245,158,11,0.55);
-      color: #fde68a;
-      cursor: pointer;
-    }
-    .slot.Occupied:hover { transform: translateY(-2px); }
-    .slot.Reserved { background: var(--reserved-bg); border-color: rgba(129,140,248,0.45); color: #c7d2fe; }
-    .slot.Maintenance { background: var(--maint-bg); border-color: rgba(100,116,139,0.5); color: #cbd5e1; }
-    .slot-num { font-weight: 700; font-size: 0.8rem; }
-    .slot-meta { opacity: 0.9; font-size: 0.7rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      overflow-x: auto;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 13px;
     }
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
+
+    th,
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #2b2e35;
       text-align: left;
       white-space: nowrap;
     }
+
     th {
-      color: var(--muted);
-      font-size: 0.75rem;
+      color: #9ca3af;
+      font-size: 11.5px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      background: rgba(15, 23, 42, 0.5);
+      background-color: #16181c;
     }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .pill {
+
+    tr.clickable-row {
+      cursor: pointer;
+    }
+
+    tr.clickable-row:hover td {
+      background-color: #23262d;
+    }
+
+    tr.selected-row td {
+      background-color: #262c1c;
+    }
+
+    .badge {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.73rem;
+      font-size: 11.5px;
       font-weight: 600;
     }
-    .pill-warn { background: var(--occupied-bg); color: #fcd34d; }
-    .pill-danger { background: var(--danger-bg); color: #fca5a5; }
-    .pill-ok { background: var(--vacant-bg); color: #6ee7b7; }
 
-    /* Peak hours chart */
-    .chart-bars {
-      display: grid;
-      grid-template-columns: repeat(24, minmax(12px, 1fr));
-      gap: 4px;
-      align-items: end;
-      height: 170px;
-      padding-top: 16px;
-      border-bottom: 1px solid var(--border);
+    .badge-lime {
+      background: #263114;
+      color: #cbf229;
+      border: 1px solid #59721b;
     }
-    .bar-col {
+
+    .badge-warn {
+      background: #382a12;
+      color: #fcd34d;
+      border: 1px solid #92400e;
+    }
+
+    .badge-muted {
+      background: #252830;
+      color: #d1d5db;
+    }
+
+    /* Toolbar */
+    .toolbar {
       display: flex;
-      flex-direction: column;
+      gap: 8px;
+      flex-wrap: wrap;
       align-items: center;
-      height: 100%;
-      justify-content: flex-end;
     }
-    .bar {
+
+    .toolbar input,
+    .toolbar select {
+      background-color: #121316;
+      color: #f3f4f6;
+      border: 1px solid #323640;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    /* Modals */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: #1b1d21;
+      border: 1px solid #343842;
+      border-radius: 12px;
+      padding: 20px;
       width: 100%;
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-      border-radius: 4px 4px 0 0;
-      min-height: 2px;
-      transition: height 0.25s ease;
+      max-width: 460px;
     }
-    .bar.peak {
-      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
     }
-    .bar-lbl {
-      margin-top: 5px;
-      font-size: 0.65rem;
-      color: var(--muted);
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .hint-box {
+      background-color: #141619;
+      border: 1px solid #2b2e35;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 10px;
+    }
+
+    .hint-box code {
+      color: #cbf229;
     }
   </style>
 </head>
+
 <body>
-  <header>
+
+  <!-- Top Header with Right-Aligned Login Buttons -->
+  <header class="topbar">
     <div class="brand">
-      <h1>Smart Parking Management System</h1>
-      <p>MySQL 8 Live Control Center &mdash; Procedures, Triggers, Views &amp; Time-Based Analytics</p>
+      <div class="logo-mark">P</div>
+      <div>
+        <h1>Smart Parking System</h1>
+        <p>Live Slot Selection, Gate Control &amp; Daily Revenue Tracker</p>
+      </div>
     </div>
-    <div class="header-actions">
-      <span class="badge-live"><span class="dot"></span> Live DB Connected</span>
-      <button class="btn btn-secondary btn-sm" onclick="refreshAll()">Refresh Now</button>
+
+    <div class="auth-controls" id="auth-controls">
+      <button class="btn btn-white btn-sm" onclick="openLoginModal('driver')">Driver Login</button>
+      <button class="btn btn-sm" onclick="openLoginModal('worker')">Worker Login</button>
     </div>
   </header>
 
-  <main>
-    <!-- KPI Row -->
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-label">Vacant Slots</div>
-        <div class="kpi-value" id="kpi-vacant">--</div>
-        <div class="kpi-sub" id="kpi-slots-sub">Loading capacity...</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Active Sessions</div>
-        <div class="kpi-value" id="kpi-occupied">--</div>
-        <div class="kpi-sub" id="kpi-overstays-sub">--</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Collected Revenue</div>
-        <div class="kpi-value" id="kpi-revenue">--</div>
-        <div class="kpi-sub" id="kpi-revenue-sub">Across 30-day records</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Pending Dues</div>
-        <div class="kpi-value" id="kpi-pending">--</div>
-        <div class="kpi-sub" id="kpi-pending-sub">--</div>
+  <main class="container">
+    <div id="global-banner" class="banner"></div>
+
+    <!-- GUEST VIEW -->
+    <section id="view-guest" style="display:none;">
+      <div class="kpi-row" id="guest-kpis"></div>
+
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Parking Towers &amp; Live Bay Map</h2>
+            <span style="font-size:12px;color:#9ca3af;">Log in as Driver to choose a slot</span>
+          </div>
+          <div class="pill-tabs" id="guest-lot-tabs"></div>
+          <div class="bay-board" id="guest-bay-board">Loading slots...</div>
+          <div class="legend-row">
+            <span><span class="legend-dot" style="background:#1e2219;border:1px solid #6e881a;"></span>Available</span>
+            <span><span class="legend-dot" style="background:#4c5816;"></span>Occupied</span>
+            <span><span class="legend-dot" style="background:#2b2e36;"></span>Reserved / Maintenance</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">New Driver? Register Vehicle</h2>
+            </div>
+            <form id="guest-reg-form" onsubmit="submitRegister(event, 'guest')">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="g-owner">Owner Name *</label>
+                  <input id="g-owner" placeholder="Asha Rao" required />
+                </div>
+                <div class="field">
+                  <label for="g-phone">Phone Number *</label>
+                  <input id="g-phone" placeholder="9845001122" required />
+                </div>
+                <div class="field">
+                  <label for="g-email">Gmail / Email</label>
+                  <input id="g-email" type="email" placeholder="asha@gmail.com" />
+                </div>
+                <div class="field">
+                  <label for="g-address">Address</label>
+                  <input id="g-address" placeholder="Bengaluru" />
+                </div>
+                <div class="field">
+                  <label for="g-reg">Number Plate *</label>
+                  <input id="g-reg" placeholder="KA01XY9988" required />
+                </div>
+                <div class="field">
+                  <label for="g-type">Vehicle Type *</label>
+                  <select id="g-type">
+                    <option value="Car">Car</option>
+                    <option value="Bike">Bike</option>
+                    <option value="SUV">SUV</option>
+                    <option value="Truck">Truck</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="g-make">Make</label>
+                  <input id="g-make" placeholder="Hyundai" />
+                </div>
+                <div class="field">
+                  <label for="g-model">Model</label>
+                  <input id="g-model" placeholder="i20" />
+                </div>
+                <div class="field full">
+                  <label for="g-color">Color</label>
+                  <input id="g-color" placeholder="White" />
+                </div>
+                <div class="field full">
+                  <button class="btn" type="submit">Register &amp; Use Driver Login</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Parking Rate Card (15 min grace free)</h2>
+            <div class="table-wrap" id="guest-rates"></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Slot Map + Operations Forms -->
-    <section class="grid-2">
-      <!-- Visual Lot & Slot Grid -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Live Lot &amp; Slot Map</h2>
-          <div class="legend">
-            <span class="legend-item"><span class="swatch" style="background:var(--vacant)"></span>Vacant</span>
-            <span class="legend-item"><span class="swatch" style="background:var(--occupied)"></span>Occupied (click to exit)</span>
-            <span class="legend-item"><span class="swatch" style="background:var(--reserved)"></span>Reserved</span>
-            <span class="legend-item"><span class="swatch" style="background:var(--maint)"></span>Maintenance</span>
+    <!-- DRIVER VIEW -->
+    <section id="view-driver" style="display:none;">
+      <div id="driver-unpaid-alert" class="banner err"></div>
+
+      <div class="grid-main">
+        <!-- Left: Choose Parking Spot for Selected Vehicle -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Choose a Parking Spot</h2>
+              <span id="driver-slot-subtitle" style="font-size:12px;color:#9ca3af;"></span>
+            </div>
+            <button class="btn btn-dark btn-sm" onclick="refreshAll()">Refresh</button>
+          </div>
+
+          <div class="pill-tabs" id="driver-lot-tabs"></div>
+          <div class="bay-board" id="driver-bay-board">Loading...</div>
+
+          <div class="legend-row">
+            <span><span class="legend-dot" style="background:#1e2219;border:1px solid #6e881a;"></span>Available for
+              your vehicle</span>
+            <span><span class="legend-dot" style="background:#cbf229;"></span>Selected Spot</span>
+            <span><span class="legend-dot" style="background:#4c5816;"></span>Occupied / No Parking</span>
+            <span><span class="legend-dot" style="background:#2b2f38;border:1px solid #f3f4f6;"></span>Your Parked
+              Vehicle</span>
           </div>
         </div>
-        <div id="lots-container">Loading slots...</div>
+
+        <!-- Right: Driver Vehicle Picker & Confirm Park / Active Ticket -->
+        <div>
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">Your Vehicle &amp; Parking Action</h2>
+
+            <div class="field" style="margin-bottom:12px;">
+              <label for="driver-vehicle-select">Select Your Vehicle</label>
+              <select id="driver-vehicle-select" onchange="onDriverVehicleChange()"></select>
+            </div>
+
+            <div id="driver-action-box"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Parking Rates</h2>
+            <div class="table-wrap" id="driver-rates"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKER VIEW -->
+    <section id="view-worker" style="display:none;">
+      <div class="kpi-row" id="worker-kpis"></div>
+
+      <div class="pill-tabs" id="worker-main-tabs">
+        <button class="pill-tab active" onclick="switchWorkerTab('gate', this)">Gate Exit &amp; Slot Map</button>
+        <button class="pill-tab" onclick="switchWorkerTab('unpaid', this)">Unpaid Exits (Contacts)</button>
+        <button class="pill-tab" onclick="switchWorkerTab('revenue', this)">Daily Revenue History</button>
+        <button class="pill-tab" onclick="switchWorkerTab('vehicles', this)">Vehicles (CRUD)</button>
       </div>
 
-      <!-- Operations Panel -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Gate &amp; Registration Operations</h2>
-          <div class="tabs">
-            <button class="tab-btn active" onclick="switchOpTab('park', this)">Park</button>
-            <button class="tab-btn" onclick="switchOpTab('exit', this)">Exit &amp; Pay</button>
-            <button class="tab-btn" onclick="switchOpTab('register', this)">Register</button>
+      <!-- WORKER TAB 1: GATE EXIT & BAY MAP -->
+      <div id="wtab-gate" class="worker-panel">
+        <div class="grid-main">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Live Parking Lots (Click Occupied Bay to Exit)</h2>
+              <button class="btn btn-dark btn-sm" onclick="refreshAll()">Refresh</button>
+            </div>
+            <div class="pill-tabs" id="worker-lot-tabs"></div>
+            <div class="bay-board" id="worker-bay-board"></div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom:12px;">Worker Exit &amp; Payment Decision</h2>
+              <form onsubmit="submitWorkerExit(event)">
+                <div class="form-grid">
+                  <div class="field full">
+                    <label for="w-exit-reg">Currently Parked Vehicle *</label>
+                    <input id="w-exit-reg" list="w-parked-list" placeholder="Click an occupied slot or enter reg #"
+                      required />
+                    <datalist id="w-parked-list"></datalist>
+                  </div>
+                  <div class="field">
+                    <label for="w-exit-method">Payment Method</label>
+                    <select id="w-exit-method">
+                      <option value="UPI">UPI</option>
+                      <option value="Card">Card</option>
+                      <option value="Cash">Cash</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="w-exit-status">Payment Decision *</label>
+                    <select id="w-exit-status">
+                      <option value="Paid">Paid &amp; Exit</option>
+                      <option value="Pending">Left Unpaid (Mark Pending)</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <button class="btn" type="submit">Confirm Exit</button>
+                  </div>
+                </div>
+              </form>
+              <div id="w-exit-receipt" class="hint-box" style="display:none;"></div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom:12px;">Worker Gate Entry (Auto-Assign Slot)</h2>
+              <form onsubmit="submitWorkerPark(event)">
+                <div class="form-grid">
+                  <div class="field full">
+                    <label for="w-park-reg">Registered Vehicle</label>
+                    <input id="w-park-reg" list="w-parkable-list" placeholder="e.g. KA01LM1007" required />
+                    <datalist id="w-parkable-list"></datalist>
+                  </div>
+                  <div class="field full">
+                    <button class="btn btn-white" type="submit">Auto-Assign Vacant Slot &amp; Park</button>
+                  </div>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
 
-        <!-- Park Form -->
-        <form id="form-park" onsubmit="submitPark(event)">
-          <div class="form-grid">
-            <div class="field full">
-              <label for="park-reg">Vehicle Registration Number</label>
-              <input id="park-reg" list="registered-vehicles" placeholder="e.g. KA01LM1007" required />
-              <datalist id="registered-vehicles"></datalist>
-            </div>
-            <div class="field full">
-              <button class="btn" type="submit">Auto-Assign Slot &amp; Park</button>
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:10px;">Currently Parked Vehicles</h2>
+          <div class="table-wrap" id="w-occupancy-table"></div>
+        </div>
+      </div>
+
+      <!-- WORKER TAB 2: UNPAID EXITS WITH GMAIL & PHONE -->
+      <div id="wtab-unpaid" class="worker-panel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Drivers Who Exited Without Paying</h2>
+              <span style="font-size:12px;color:#9ca3af;">View Gmail/Email &amp; Phone Number to follow up, and mark
+                Paid once collected</span>
             </div>
           </div>
-        </form>
+          <div class="table-wrap" id="w-unpaid-table"></div>
+        </div>
+      </div>
 
-        <!-- Exit Form -->
-        <form id="form-exit" style="display:none" onsubmit="submitExit(event)">
-          <div class="form-grid">
-            <div class="field">
-              <label for="exit-reg">Parked Vehicle Reg Number</label>
-              <input id="exit-reg" list="parked-vehicles" placeholder="e.g. KA01AB1001" required />
-              <datalist id="parked-vehicles"></datalist>
+      <!-- WORKER TAB 3: DAY-BY-DAY REVENUE TRACKER -->
+      <div id="wtab-revenue" class="worker-panel" style="display:none;">
+        <div class="grid-main">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Day-by-Day Collection History</h2>
+              <div class="toolbar">
+                <input type="date" id="w-rev-date" onchange="loadRevenueForDate(this.value)" />
+                <button class="btn btn-sm" type="button"
+                  onclick="loadRevenueForDate(document.getElementById('w-rev-date').value)">View Day</button>
+              </div>
             </div>
-            <div class="field">
-              <label for="exit-method">Payment Method</label>
-              <select id="exit-method">
-                <option value="UPI">UPI</option>
-                <option value="Card">Card</option>
-                <option value="Cash">Cash</option>
-              </select>
-            </div>
-            <div class="field full">
-              <button class="btn" type="submit">Calculate Fee, Exit &amp; Free Slot</button>
-            </div>
+            <div class="table-wrap" id="w-daily-history-table"></div>
           </div>
-        </form>
 
-        <!-- Register Form -->
-        <form id="form-register" style="display:none" onsubmit="submitRegister(event)">
-          <div class="form-grid">
-            <div class="field">
-              <label for="reg-owner">Owner Name *</label>
-              <input id="reg-owner" placeholder="Asha Rao" required />
+          <div class="card">
+            <h2 class="card-title" id="w-day-detail-title" style="margin-bottom:12px;">Selected Day Breakdown</h2>
+            <div id="w-day-detail-summary" style="margin-bottom:12px;"></div>
+            <div class="table-wrap" id="w-day-detail-txns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKER TAB 4: VEHICLES CRUD -->
+      <div id="wtab-vehicles" class="worker-panel" style="display:none;">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:12px;">Register New Vehicle (Create)</h2>
+          <form id="worker-reg-form" onsubmit="submitRegister(event, 'worker')">
+            <div class="form-grid">
+              <div class="field">
+                <label for="w-reg-owner">Owner Name *</label>
+                <input id="w-reg-owner" placeholder="Asha Rao" required />
+              </div>
+              <div class="field">
+                <label for="w-reg-phone">Phone *</label>
+                <input id="w-reg-phone" placeholder="9845001122" required />
+              </div>
+              <div class="field">
+                <label for="w-reg-email">Gmail / Email</label>
+                <input id="w-reg-email" type="email" placeholder="asha@gmail.com" />
+              </div>
+              <div class="field">
+                <label for="w-reg-address">Address</label>
+                <input id="w-reg-address" placeholder="Bengaluru" />
+              </div>
+              <div class="field">
+                <label for="w-reg-num">Registration Number *</label>
+                <input id="w-reg-num" placeholder="KA01XY9988" required />
+              </div>
+              <div class="field">
+                <label for="w-reg-type">Vehicle Type *</label>
+                <select id="w-reg-type">
+                  <option value="Car">Car</option>
+                  <option value="Bike">Bike</option>
+                  <option value="SUV">SUV</option>
+                  <option value="Truck">Truck</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="w-reg-make">Make</label>
+                <input id="w-reg-make" placeholder="Hyundai" />
+              </div>
+              <div class="field">
+                <label for="w-reg-model">Model</label>
+                <input id="w-reg-model" placeholder="Creta" />
+              </div>
+              <div class="field full">
+                <label for="w-reg-color">Color</label>
+                <input id="w-reg-color" placeholder="White" />
+              </div>
+              <div class="field full">
+                <button class="btn" type="submit">Register Vehicle</button>
+              </div>
             </div>
-            <div class="field">
-              <label for="reg-phone">Phone *</label>
-              <input id="reg-phone" placeholder="9845001122" required />
-            </div>
-            <div class="field">
-              <label for="reg-email">Email</label>
-              <input id="reg-email" type="email" placeholder="asha@example.com" />
-            </div>
-            <div class="field">
-              <label for="reg-address">Address</label>
-              <input id="reg-address" placeholder="Indiranagar, Bengaluru" />
-            </div>
-            <div class="field">
-              <label for="reg-number">Registration Number *</label>
-              <input id="reg-number" placeholder="KA01XY9988" required />
-            </div>
-            <div class="field">
-              <label for="reg-type">Vehicle Type *</label>
-              <select id="reg-type">
-                <option value="Car">Car</option>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Registered Vehicles (Read, Update, Delete)</h2>
+            <div class="toolbar">
+              <input id="veh-search" type="search" placeholder="Search reg #, owner, phone..."
+                oninput="searchVehicles()" />
+              <select id="veh-type-filter" onchange="searchVehicles()">
+                <option value="">All Types</option>
                 <option value="Bike">Bike</option>
+                <option value="Car">Car</option>
                 <option value="SUV">SUV</option>
                 <option value="Truck">Truck</option>
               </select>
-            </div>
-            <div class="field">
-              <label for="reg-make">Make</label>
-              <input id="reg-make" placeholder="Hyundai" />
-            </div>
-            <div class="field">
-              <label for="reg-model">Model</label>
-              <input id="reg-model" placeholder="Creta" />
-            </div>
-            <div class="field full">
-              <label for="reg-color">Color</label>
-              <input id="reg-color" placeholder="White" />
-            </div>
-            <div class="field full">
-              <button class="btn" type="submit">Register Owner &amp; Vehicle</button>
+              <button class="btn btn-dark btn-sm" type="button" onclick="resetVehicleFilter()">Clear</button>
             </div>
           </div>
-        </form>
-
-        <div id="op-receipt" class="receipt-box"></div>
-      </div>
-    </section>
-
-    <!-- Registered Vehicles CRUD Management -->
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Registered Vehicles (CRUD Management)</h2>
-          <span id="veh-count-label" style="font-size:0.8rem;color:var(--muted)">Loading vehicles...</span>
-        </div>
-        <div class="toolbar">
-          <input id="veh-search" type="search" placeholder="Search reg #, owner, phone, model..." oninput="debouncedVehicleFilter()" />
-          <select id="veh-type-filter" onchange="filterVehicles()">
-            <option value="">All Types</option>
-            <option value="Bike">Bike</option>
-            <option value="Car">Car</option>
-            <option value="SUV">SUV</option>
-            <option value="Truck">Truck</option>
-          </select>
-          <button class="btn btn-secondary btn-sm" type="button" onclick="resetVehicleFilters()">Clear</button>
-          <button class="btn btn-sm" type="button" onclick="openRegisterForm()">+ Register Vehicle</button>
+          <div class="table-wrap" id="w-vehicles-table"></div>
         </div>
       </div>
-      <div id="vehicles-table-wrap" class="table-wrap">Loading vehicles...</div>
-    </section>
-
-    <!-- Reports Tabs -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">Analytics &amp; Live Reports</h2>
-        <div class="tabs">
-          <button class="tab-btn active" onclick="switchReportTab('occupancy', this)">Currently Parked</button>
-          <button class="tab-btn" onclick="switchReportTab('peaks', this)">Peak Hours</button>
-          <button class="tab-btn" onclick="switchReportTab('revenue', this)">Revenue &amp; Methods</button>
-          <button class="tab-btn" onclick="switchReportTab('overstays', this)">Overstays &amp; Pending</button>
-          <button class="tab-btn" onclick="switchReportTab('insights', this)">Top Parkers &amp; Types</button>
-        </div>
-      </div>
-
-      <div id="rep-occupancy" class="rep-panel table-wrap"></div>
-      <div id="rep-peaks" class="rep-panel" style="display:none"></div>
-      <div id="rep-revenue" class="rep-panel" style="display:none"></div>
-      <div id="rep-overstays" class="rep-panel" style="display:none"></div>
-      <div id="rep-insights" class="rep-panel" style="display:none"></div>
     </section>
   </main>
 
-  <div id="toast"></div>
-
-  <!-- Edit Vehicle & Owner Modal -->
-  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <!-- LOGIN MODAL -->
+  <div id="login-modal" class="modal-bg" onclick="if (event.target === this) closeModal('login-modal')">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Edit Vehicle &amp; Owner Details</h3>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="closeEditModal()">Close</button>
+        <h3 id="login-modal-title">Login</h3>
+        <button class="btn btn-dark btn-sm" type="button" onclick="closeModal('login-modal')">Close</button>
       </div>
-      <form id="form-edit-vehicle" onsubmit="submitVehicleUpdate(event)">
+
+      <div class="pill-tabs" style="margin-bottom:12px;">
+        <button id="ltab-driver" class="pill-tab active" type="button" onclick="switchLoginMode('driver')">Driver
+          Login</button>
+        <button id="ltab-worker" class="pill-tab" type="button" onclick="switchLoginMode('worker')">Worker
+          Login</button>
+      </div>
+
+      <div id="login-err" class="banner err" style="margin-bottom:10px;"></div>
+
+      <!-- Driver Login Form -->
+      <form id="login-driver-form" onsubmit="submitLogin(event, 'driver')">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="ld-identifier">Phone Number or Gmail / Email *</label>
+            <input id="ld-identifier" placeholder="e.g. 9810100007 or karthik.reddy@example.com" required />
+          </div>
+          <div class="field full">
+            <label for="ld-reg">Vehicle Number Plate *</label>
+            <input id="ld-reg" placeholder="e.g. KA01LM1007" required />
+          </div>
+          <div class="field full">
+            <button class="btn" type="submit">Login as Driver</button>
+          </div>
+        </div>
+        <div class="hint-box">
+          Sample Drivers: Phone <code>9810100007</code> + Plate <code>KA01LM1007</code> (unparked Car),
+          or Phone <code>9810100002</code> + Plate <code>KA01AB1002</code> (owns Car &amp; SUV).
+        </div>
+      </form>
+
+      <!-- Worker Login Form -->
+      <form id="login-worker-form" style="display:none;" onsubmit="submitLogin(event, 'worker')">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="lw-user">Worker Email / Username *</label>
+            <input id="lw-user" placeholder="worker@smartpark.com" required />
+          </div>
+          <div class="field full">
+            <label for="lw-pass">Password *</label>
+            <input id="lw-pass" type="password" placeholder="Enter password" required />
+          </div>
+          <div class="field full">
+            <button class="btn" type="submit">Login as Worker</button>
+          </div>
+        </div>
+        <div class="hint-box">
+          Single Worker Login: <code>worker@smartpark.com</code> / Password: <code>worker123</code>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT VEHICLE MODAL -->
+  <div id="edit-modal" class="modal-bg" onclick="if (event.target === this) closeModal('edit-modal')">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-header">
+        <h3>Edit Vehicle &amp; Owner</h3>
+        <button class="btn btn-dark btn-sm" type="button" onclick="closeModal('edit-modal')">Close</button>
+      </div>
+      <div id="edit-err" class="banner err" style="margin-bottom:10px;"></div>
+      <form onsubmit="submitVehicleUpdate(event)">
         <input type="hidden" id="edit-vehicle-id" />
         <div class="form-grid">
+          <div class="field"><label>Reg Number *</label><input id="edit-reg" required /></div>
           <div class="field">
-            <label for="edit-reg-number">Registration Number *</label>
-            <input id="edit-reg-number" required />
-          </div>
-          <div class="field">
-            <label for="edit-vehicle-type">Vehicle Type *</label>
-            <select id="edit-vehicle-type">
+            <label>Vehicle Type *</label>
+            <select id="edit-type">
               <option value="Bike">Bike</option>
               <option value="Car">Car</option>
               <option value="SUV">SUV</option>
               <option value="Truck">Truck</option>
             </select>
           </div>
-          <div class="field">
-            <label for="edit-make">Make</label>
-            <input id="edit-make" />
-          </div>
-          <div class="field">
-            <label for="edit-model">Model</label>
-            <input id="edit-model" />
-          </div>
-          <div class="field">
-            <label for="edit-color">Color</label>
-            <input id="edit-color" />
-          </div>
-          <div class="field">
-            <label for="edit-owner-name">Owner Name *</label>
-            <input id="edit-owner-name" required />
-          </div>
-          <div class="field">
-            <label for="edit-owner-phone">Phone *</label>
-            <input id="edit-owner-phone" required />
-          </div>
-          <div class="field">
-            <label for="edit-owner-email">Email</label>
-            <input id="edit-owner-email" type="email" />
-          </div>
-          <div class="field full">
-            <label for="edit-owner-address">Address</label>
-            <input id="edit-owner-address" />
-          </div>
+          <div class="field"><label>Make</label><input id="edit-make" /></div>
+          <div class="field"><label>Model</label><input id="edit-model" /></div>
+          <div class="field"><label>Color</label><input id="edit-color" /></div>
+          <div class="field"><label>Owner Name *</label><input id="edit-owner" required /></div>
+          <div class="field"><label>Phone *</label><input id="edit-phone" required /></div>
+          <div class="field"><label>Email</label><input id="edit-email" type="email" /></div>
+          <div class="field full"><label>Address</label><input id="edit-address" /></div>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" type="button" onclick="closeEditModal()">Cancel</button>
+          <button class="btn btn-dark" type="button" onclick="closeModal('edit-modal')">Cancel</button>
           <button class="btn" type="submit">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Delete Confirmation Modal -->
-  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:440px">
+  <!-- DELETE MODAL -->
+  <div id="delete-modal" class="modal-bg" onclick="if (event.target === this) closeModal('delete-modal')">
+    <div class="modal-card">
       <div class="modal-header">
-        <h3>Confirm Vehicle Deletion</h3>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="closeDeleteModal()">Close</button>
+        <h3>Confirm Delete</h3>
+        <button class="btn btn-dark btn-sm" type="button" onclick="closeModal('delete-modal')">Close</button>
       </div>
-      <p id="delete-confirm-text" style="margin:0;font-size:0.9rem;color:#cbd5e1"></p>
-      <p id="delete-fk-note" style="margin:8px 0 0;font-size:0.82rem;color:var(--muted)"></p>
+      <p id="delete-text" style="margin:0 0 8px;"></p>
+      <p id="delete-note" style="margin:0;font-size:12px;color:#9ca3af;"></p>
       <div class="modal-actions">
-        <button class="btn btn-secondary" type="button" onclick="closeDeleteModal()">Cancel</button>
-        <button class="btn btn-danger" type="button" onclick="confirmVehicleDelete()">Delete Vehicle</button>
+        <button class="btn btn-dark" type="button" onclick="closeModal('delete-modal')">Cancel</button>
+        <button class="btn btn-danger" type="button" onclick="confirmVehicleDelete()">Delete</button>
       </div>
     </div>
   </div>
 
   <script>
-    let latestState = null;
+    let authToken = localStorage.getItem("sp_auth_token") || "";
+    let state = null;
+    let activeLotId = 1;
+    let selectedSlotId = null;
+    let selectedDriverReg = "";
+    let selectedRevDate = "";
     let vehicleCache = [];
     let pendingDeleteId = null;
-    let filterTimer = null;
 
-    function esc(value) {
-      return String(value ?? "")
+    function esc(v) {
+      return String(v ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -745,567 +1106,748 @@
         .replace(/'/g, "&#39;");
     }
 
-    function showToast(msg, isError = false) {
-      const el = document.getElementById("toast");
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById("global-banner");
       el.textContent = msg;
-      el.className = "show " + (isError ? "err" : "ok");
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => { el.className = ""; }, 4500);
-    }
-
-    function switchOpTab(tab, btn) {
-      ["park", "exit", "register"].forEach(t => {
-        document.getElementById("form-" + t).style.display = (t === tab) ? "block" : "none";
-      });
-      btn.parentElement.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
-
-    function switchReportTab(tab, btn) {
-      ["occupancy", "peaks", "revenue", "overstays", "insights"].forEach(t => {
-        document.getElementById("rep-" + t).style.display = (t === tab) ? "block" : "none";
-      });
-      btn.parentElement.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
-
-    function selectForExit(regNumber) {
-      const exitTabBtn = document.querySelector(".tabs button:nth-child(2)");
-      switchOpTab("exit", exitTabBtn);
-      document.getElementById("exit-reg").value = regNumber;
-      document.getElementById("exit-reg").focus();
-      showToast(`Selected ${regNumber} for exit.`);
+      el.className = "banner show " + (isError ? "err" : "ok");
     }
 
     async function api(path, payload = null) {
-      const opts = payload
-        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
-        : { method: "GET" };
-      const res = await fetch(path, opts);
+      const headers = {};
+      if (authToken) headers["X-Auth-Token"] = authToken;
+      if (payload !== null) headers["Content-Type"] = "application/json";
+      const res = await fetch(path, {
+        method: payload !== null ? "POST" : "GET",
+        headers,
+        body: payload !== null ? JSON.stringify(payload) : undefined
+      });
       const data = await res.json();
+      if (res.status === 401 && authToken) {
+        authToken = "";
+        localStorage.removeItem("sp_auth_token");
+      }
       if (!res.ok) throw new Error(data.error || "Request failed");
       return data;
     }
 
-    function showReceipt(html) {
-      const box = document.getElementById("op-receipt");
-      box.innerHTML = html;
-      box.classList.add("show");
+    function openLoginModal(mode) {
+      document.getElementById("login-err").className = "banner err";
+      switchLoginMode(mode || "driver");
+      document.getElementById("login-modal").classList.add("open");
     }
 
-    async function submitPark(e) {
+    function switchLoginMode(mode) {
+      const isDriver = mode === "driver";
+      document.getElementById("login-driver-form").style.display = isDriver ? "block" : "none";
+      document.getElementById("login-worker-form").style.display = isDriver ? "none" : "block";
+      document.getElementById("ltab-driver").classList.toggle("active", isDriver);
+      document.getElementById("ltab-worker").classList.toggle("active", !isDriver);
+      document.getElementById("login-modal-title").textContent = isDriver ? "Driver Login" : "Worker Login";
+      document.getElementById("login-err").className = "banner err";
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    async function submitLogin(e, mode) {
       e.preventDefault();
-      const reg = document.getElementById("park-reg").value.trim();
+      const errEl = document.getElementById("login-err");
+      errEl.className = "banner err";
       try {
-        const res = await api("/api/park", { reg_number: reg });
-        const r = res.result;
-        showReceipt(`<strong>Parked:</strong> ${r.reg_number} (${r.vehicle_type}) assigned to <strong>${r.lot_name} &rarr; ${r.slot_number}</strong> at ${r.entry_time}`);
-        showToast(`Vehicle ${r.reg_number} parked in ${r.slot_number}`);
-        document.getElementById("park-reg").value = "";
+        const payload = mode === "worker"
+          ? {
+            mode: "worker",
+            username: document.getElementById("lw-user").value.trim(),
+            password: document.getElementById("lw-pass").value
+          }
+          : {
+            mode: "driver",
+            identifier: document.getElementById("ld-identifier").value.trim(),
+            reg_number: document.getElementById("ld-reg").value.trim().toUpperCase()
+          };
+        const res = await api("/api/login", payload);
+        authToken = res.token;
+        localStorage.setItem("sp_auth_token", authToken);
+        selectedSlotId = null;
+        selectedDriverReg = res.session.reg_number || "";
+        closeModal("login-modal");
+        showBanner("Logged in as " + res.session.name + " (" + res.session.role + ").");
         await refreshAll();
       } catch (err) {
-        showToast(err.message, true);
+        errEl.textContent = err.message;
+        errEl.className = "banner err show";
       }
     }
 
-    async function submitExit(e) {
-      e.preventDefault();
-      const reg = document.getElementById("exit-reg").value.trim();
-      const method = document.getElementById("exit-method").value;
+    async function logout() {
       try {
-        const res = await api("/api/exit", { reg_number: reg, payment_method: method });
-        const r = res.result;
-        showReceipt(`<strong>Exit Receipt:</strong> ${r.reg_number} &bull; Duration: <strong>${r.duration_minutes} min</strong> &bull; Fee: <strong>&#8377;${Number(r.fee).toFixed(2)}</strong> (${r.payment_method} - ${r.payment_status})`);
-        showToast(`Exited ${r.reg_number} — Fee ₹${Number(r.fee).toFixed(2)}`);
-        document.getElementById("exit-reg").value = "";
-        await refreshAll();
-      } catch (err) {
-        showToast(err.message, true);
+        await api("/api/logout", {});
+      } catch (_) { }
+      authToken = "";
+      localStorage.removeItem("sp_auth_token");
+      selectedSlotId = null;
+      selectedDriverReg = "";
+      showBanner("Logged out.");
+      await refreshAll();
+    }
+
+    function renderAuthHeader(data) {
+      const box = document.getElementById("auth-controls");
+      if (data.role === "worker") {
+        box.innerHTML = `
+          <span class="user-badge">Worker: <strong>${esc(data.user.username)}</strong></span>
+          <button class="btn btn-dark btn-sm" onclick="logout()">Logout</button>
+        `;
+      } else if (data.role === "driver") {
+        box.innerHTML = `
+          <span class="user-badge">Driver: <strong>${esc(data.user.name)}</strong> (${esc(data.user.phone)})</span>
+          <button class="btn btn-dark btn-sm" onclick="logout()">Logout</button>
+        `;
+      } else {
+        box.innerHTML = `
+          <button class="btn btn-white btn-sm" onclick="openLoginModal('driver')">Driver Login</button>
+          <button class="btn btn-sm" onclick="openLoginModal('worker')">Worker Login</button>
+        `;
       }
     }
 
-    async function submitRegister(e) {
-      e.preventDefault();
-      const ownerName = document.getElementById("reg-owner").value.trim();
-      const phone = document.getElementById("reg-phone").value.trim();
-      const regNumber = document.getElementById("reg-number").value.trim().toUpperCase();
-
-      if (!ownerName || !phone || !regNumber) {
-        showToast("Owner name, phone, and registration number are required.", true);
-        return;
-      }
-      if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
-        showToast("Please enter a valid phone number (7 to 20 digits).", true);
-        return;
-      }
-      if (!/^[A-Z0-9\-]{4,20}$/.test(regNumber)) {
-        showToast("Please enter a valid registration number (e.g. KA01XY9988).", true);
-        return;
-      }
-
-      const payload = {
-        owner_name: ownerName,
-        phone: phone,
-        email: document.getElementById("reg-email").value.trim(),
-        address: document.getElementById("reg-address").value.trim(),
-        reg_number: regNumber,
-        vehicle_type: document.getElementById("reg-type").value,
-        make: document.getElementById("reg-make").value.trim(),
-        model: document.getElementById("reg-model").value.trim(),
-        color: document.getElementById("reg-color").value.trim()
-      };
-      try {
-        const res = await api("/api/register", payload);
-        const r = res.result;
-        showReceipt(`<strong>Registered:</strong> ${esc(r.reg_number)} (${esc(r.vehicle_type)}) &bull; Owner ID #${r.owner_id}, Vehicle ID #${r.vehicle_id}`);
-        showToast(`Registered ${r.reg_number} successfully`);
-        e.target.reset();
-        await refreshAll();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    }
-
-    function openRegisterForm() {
-      const regTabBtn = document.querySelector(".tabs button:nth-child(3)");
-      switchOpTab("register", regTabBtn);
-      document.getElementById("reg-owner").focus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function renderVehiclesTable(vehicles) {
-      vehicleCache = vehicles || [];
-      const countEl = document.getElementById("veh-count-label");
-      const wrapEl = document.getElementById("vehicles-table-wrap");
-      countEl.textContent = `Showing ${vehicleCache.length} registered vehicle${vehicleCache.length === 1 ? "" : "s"}`;
-
-      if (!vehicleCache.length) {
-        wrapEl.innerHTML = `<p style="color:var(--muted);margin:6px 0">No matching vehicles found.</p>`;
-        return;
-      }
-
-      wrapEl.innerHTML = `
+    function renderRatesTable(rates) {
+      return `
         <table>
-          <thead>
-            <tr>
-              <th>Reg #</th>
-              <th>Type</th>
-              <th>Make &amp; Model</th>
-              <th>Color</th>
-              <th>Owner</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>Parking History</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Type</th><th>1st Hour</th><th>Extra Hr</th><th>24h Cap</th></tr></thead>
           <tbody>
-            ${vehicleCache.map(v => {
-              const makeModel = [v.make, v.model].filter(Boolean).join(" ") || "-";
-              let historyBadge = `<span class="pill pill-ok">0 sessions</span>`;
-              if (Number(v.active_sessions) > 0) {
-                historyBadge = `<span class="pill pill-warn">Parked (${v.total_sessions} total)</span>`;
-              } else if (Number(v.total_sessions) > 0) {
-                historyBadge = `<span class="pill" style="background:var(--surface-2);color:#cbd5e1">${v.total_sessions} session${Number(v.total_sessions) === 1 ? "" : "s"}</span>`;
-              }
-              return `
-                <tr>
-                  <td><strong>${esc(v.reg_number)}</strong></td>
-                  <td>${esc(v.vehicle_type)}</td>
-                  <td>${esc(makeModel)}</td>
-                  <td>${esc(v.color || "-")}</td>
-                  <td>${esc(v.owner_name)}</td>
-                  <td>${esc(v.owner_phone)}</td>
-                  <td>${esc(v.owner_email || "-")}</td>
-                  <td>${historyBadge}</td>
-                  <td>
-                    <div class="actions-cell">
-                      <button class="btn btn-secondary btn-sm" type="button" onclick="openEditModal(${v.vehicle_id})">Edit</button>
-                      <button class="btn btn-danger btn-sm" type="button" onclick="openDeleteModal(${v.vehicle_id})">Delete</button>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join("")}
+            ${rates.map(r => `
+              <tr>
+                <td><strong>${esc(r.vehicle_type)}</strong></td>
+                <td>₹${Number(r.first_hour_rate).toFixed(0)}</td>
+                <td>₹${Number(r.extra_hour_rate).toFixed(0)}</td>
+                <td>₹${Number(r.daily_cap).toFixed(0)}</td>
+              </tr>
+            `).join("")}
           </tbody>
         </table>
       `;
     }
 
-    async function filterVehicles() {
-      const q = document.getElementById("veh-search").value.trim();
-      const t = document.getElementById("veh-type-filter").value;
-      try {
-        const params = new URLSearchParams();
-        if (q) params.set("q", q);
-        if (t) params.set("type", t);
-        const data = await api("/api/vehicles" + (params.toString() ? "?" + params.toString() : ""));
-        renderVehiclesTable(data.vehicles);
-      } catch (err) {
-        showToast("Filter failed: " + err.message, true);
+    function renderLotTabs(containerId, lots) {
+      if (!lots.some(l => l.lot_id === activeLotId) && lots.length) {
+        activeLotId = lots[0].lot_id;
+      }
+      document.getElementById(containerId).innerHTML = lots.map(l => `
+        <button class="pill-tab ${l.lot_id === activeLotId ? 'active' : ''}" type="button"
+                onclick="selectLot(${l.lot_id})">
+          ${esc(l.lot_name)} (${l.vacant} free)
+        </button>
+      `).join("");
+    }
+
+    function selectLot(lotId) {
+      activeLotId = lotId;
+      selectedSlotId = null;
+      if (state) renderState(state);
+    }
+
+    /* Render 2-row facing bays separated by a dashed lane (matching Pinterest UI) */
+    function renderBayBoard(containerId, slots, mode, driverVehicle = null) {
+      const lotSlots = slots.filter(s => s.lot_id === activeLotId);
+      const half = Math.ceil(lotSlots.length / 2);
+      const topRow = lotSlots.slice(0, half);
+      const botRow = lotSlots.slice(half);
+
+      function bayHtml(sl) {
+        let cls = "bay " + sl.status;
+        let stateText = sl.status;
+        let title = `${sl.slot_number} (${sl.slot_type}) — ${sl.status}`;
+        let click = "";
+
+        if (mode === "driver") {
+          const isOwn = driverVehicle && sl.reg_number === driverVehicle.reg_number;
+          if (isOwn) {
+            cls = "bay own-car";
+            stateText = "YOUR SPOT";
+            title = "Your vehicle is parked here";
+          } else if (sl.status === "Occupied") {
+            stateText = "Occupied";
+            title = "Parking Spot Already Occupied";
+          } else if (sl.status === "Reserved" || sl.status === "Maintenance") {
+            stateText = sl.status === "Maintenance" ? "No Parking" : "Reserved";
+            title = `Unavailable (${sl.status})`;
+          } else if (driverVehicle && !driverVehicle.active_record_id) {
+            if (sl.slot_type === driverVehicle.vehicle_type) {
+              cls = selectedSlotId === sl.slot_id ? "bay selected" : "bay selectable";
+              stateText = selectedSlotId === sl.slot_id ? "Selected" : "Available";
+              title = `Click to park ${driverVehicle.reg_number} in ${sl.slot_number}`;
+              click = `onclick="pickDriverSlot(${sl.slot_id})"`;
+            } else {
+              cls = "bay dimmed";
+              stateText = sl.slot_type + " Only";
+              title = `For ${sl.slot_type} only (your vehicle is ${driverVehicle.vehicle_type})`;
+            }
+          }
+        } else if (mode === "worker") {
+          if (sl.status === "Occupied" && sl.reg_number) {
+            cls += " worker-click";
+            stateText = sl.reg_number;
+            title = `${sl.slot_number}: ${sl.reg_number} (${sl.running_minutes} min). Click to select for Exit.`;
+            click = `onclick="workerPickExit('${esc(sl.reg_number)}')"`;
+          }
+        }
+
+        return `
+          <div class="${cls}" title="${esc(title)}" ${click}>
+            <div class="bay-num">${esc(sl.slot_number)}</div>
+            <div class="bay-type">${esc(sl.slot_type)}</div>
+            <div class="bay-state">${esc(stateText)}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById(containerId).innerHTML = `
+        <div class="bay-row">${topRow.map(bayHtml).join("")}</div>
+        <div class="lane-divider"><span>Driving Lane</span></div>
+        <div class="bay-row">${botRow.map(bayHtml).join("")}</div>
+      `;
+    }
+
+    /* ---------------- GUEST ---------------- */
+    function renderGuest(data) {
+      const s = data.summary;
+      document.getElementById("guest-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Vacant Bays</div><div class="kpi-value accent">${s.vacant_slots} / ${s.total_slots}</div><div class="kpi-sub">Across ${data.lots.length} parking lots</div></div>
+        <div class="kpi-card"><div class="kpi-label">Occupied Bays</div><div class="kpi-value">${s.occupied_slots}</div><div class="kpi-sub">Currently parked</div></div>
+        <div class="kpi-card"><div class="kpi-label">Reserved / Maint</div><div class="kpi-value">${Number(s.reserved_slots) + Number(s.maintenance_slots)}</div><div class="kpi-sub">${s.reserved_slots} reserved, ${s.maintenance_slots} maintenance</div></div>
+      `;
+      renderLotTabs("guest-lot-tabs", data.lots);
+      renderBayBoard("guest-bay-board", data.slots, "guest");
+      document.getElementById("guest-rates").innerHTML = renderRatesTable(data.rates);
+    }
+
+    /* ---------------- DRIVER ---------------- */
+    function getSelectedDriverVehicle() {
+      if (!state || !state.driver_vehicles || !state.driver_vehicles.length) return null;
+      return state.driver_vehicles.find(v => v.reg_number === selectedDriverReg) || state.driver_vehicles[0];
+    }
+
+    function onDriverVehicleChange() {
+      selectedDriverReg = document.getElementById("driver-vehicle-select").value;
+      selectedSlotId = null;
+      renderDriver(state);
+    }
+
+    function pickDriverSlot(slotId) {
+      selectedSlotId = slotId;
+      renderDriver(state);
+    }
+
+    function renderDriver(data) {
+      const unpaidEl = document.getElementById("driver-unpaid-alert");
+      if (data.driver_unpaid && data.driver_unpaid.length) {
+        const totalDue = data.driver_unpaid.reduce((acc, p) => acc + Number(p.amount_due), 0);
+        unpaidEl.textContent = `Pending Payment Notice: You have ${data.driver_unpaid.length} unpaid exit(s) totaling ₹${totalDue.toFixed(2)}. Please settle with the parking worker.`;
+        unpaidEl.className = "banner err show";
+      } else {
+        unpaidEl.className = "banner err";
+      }
+
+      const selEl = document.getElementById("driver-vehicle-select");
+      selEl.innerHTML = data.driver_vehicles.map(v => `
+        <option value="${esc(v.reg_number)}">
+          ${esc(v.reg_number)} — ${esc(v.vehicle_type)} ${v.make || ""} ${v.model || ""}
+        </option>
+      `).join("");
+
+      const activeVeh = getSelectedDriverVehicle();
+      if (activeVeh) {
+        selectedDriverReg = activeVeh.reg_number;
+        selEl.value = activeVeh.reg_number;
+      }
+
+      renderLotTabs("driver-lot-tabs", data.lots);
+      renderBayBoard("driver-bay-board", data.slots, "driver", activeVeh);
+      document.getElementById("driver-rates").innerHTML = renderRatesTable(data.rates);
+
+      const subEl = document.getElementById("driver-slot-subtitle");
+      const box = document.getElementById("driver-action-box");
+
+      if (!activeVeh) {
+        subEl.textContent = "";
+        box.innerHTML = `<p style="color:#9ca3af;">No vehicles found under your account.</p>`;
+        return;
+      }
+
+      if (activeVeh.active_record_id) {
+        subEl.textContent = `${activeVeh.reg_number} is currently parked at ${activeVeh.active_lot_name} (${activeVeh.active_slot_number}).`;
+        box.innerHTML = `
+          <div class="hint-box" style="margin-top:0;border-color:#59721b;color:#e5e7eb;">
+            <div style="margin-bottom:6px;"><span class="badge badge-lime">Currently Parked</span></div>
+            <div><strong>Lot:</strong> ${esc(activeVeh.active_lot_name)}</div>
+            <div><strong>Slot:</strong> ${esc(activeVeh.active_slot_number)}</div>
+            <div><strong>Entry Time:</strong> ${esc(activeVeh.active_entry_time)}</div>
+            <div><strong>Running Time:</strong> ${activeVeh.running_minutes} min</div>
+            <div><strong>Estimated Fee:</strong> <strong style="color:#cbf229;">₹${Number(activeVeh.estimated_fee).toFixed(2)}</strong></div>
+            <p style="margin:10px 0 0;font-size:12px;color:#9ca3af;">
+              Note: Only the gate worker can mark your vehicle as exited &amp; paid when you leave.
+            </p>
+          </div>
+        `;
+      } else {
+        const matchingVacant = data.slots.filter(
+          s => s.lot_id === activeLotId && s.status === "Vacant" && s.slot_type === activeVeh.vehicle_type
+        ).length;
+        subEl.textContent = `Showing ${matchingVacant} available ${activeVeh.vehicle_type} spot(s) in this lot for ${activeVeh.reg_number}.`;
+
+        const chosenSlot = data.slots.find(s => s.slot_id === selectedSlotId);
+        if (chosenSlot) {
+          const lot = data.lots.find(l => l.lot_id === chosenSlot.lot_id);
+          box.innerHTML = `
+            <div class="hint-box" style="margin-top:0;margin-bottom:12px;border-color:#cbf229;color:#f3f4f6;">
+              <div><strong>Vehicle:</strong> ${esc(activeVeh.reg_number)} (${esc(activeVeh.vehicle_type)})</div>
+              <div><strong>Chosen Spot:</strong> <strong style="color:#cbf229;">${esc(lot ? lot.lot_name : "")} &rarr; ${esc(chosenSlot.slot_number)}</strong></div>
+            </div>
+            <button class="btn" style="width:100%;" onclick="confirmDriverPark()">Confirm &amp; Park at ${esc(chosenSlot.slot_number)}</button>
+          `;
+        } else {
+          box.innerHTML = `
+            <div class="hint-box" style="margin-top:0;">
+              Click any highlighted <strong>Available (${esc(activeVeh.vehicle_type)})</strong> parking spot on the map to choose where you want to park.
+            </div>
+          `;
+        }
       }
     }
 
-    function debouncedVehicleFilter() {
-      clearTimeout(filterTimer);
-      filterTimer = setTimeout(filterVehicles, 220);
+    async function confirmDriverPark() {
+      const activeVeh = getSelectedDriverVehicle();
+      if (!activeVeh || !selectedSlotId) return;
+      try {
+        const res = await api("/api/driver/park", {
+          reg_number: activeVeh.reg_number,
+          slot_id: selectedSlotId
+        });
+        const r = res.result;
+        selectedSlotId = null;
+        showBanner(`Parked ${r.reg_number} at ${r.lot_name} → ${r.slot_number}.`);
+        await refreshAll();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
     }
 
-    function resetVehicleFilters() {
+    /* ---------------- WORKER ---------------- */
+    function switchWorkerTab(tab, btn) {
+      document.querySelectorAll(".worker-panel").forEach(p => p.style.display = "none");
+      document.getElementById("wtab-" + tab).style.display = "block";
+      document.getElementById("worker-main-tabs").querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function workerPickExit(regNo) {
+      document.getElementById("w-exit-reg").value = regNo;
+      document.getElementById("w-exit-reg").focus();
+      showBanner(`Selected ${regNo} for exit decision.`);
+    }
+
+    function renderWorker(data) {
+      const s = data.summary;
+      const pendingCount = data.pending_payments.length;
+      document.getElementById("worker-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Vacant Slots</div><div class="kpi-value">${s.vacant_slots} / ${s.total_slots}</div><div class="kpi-sub">${s.reserved_slots} reserved | ${s.maintenance_slots} maintenance</div></div>
+        <div class="kpi-card"><div class="kpi-label">Currently Parked</div><div class="kpi-value">${s.occupied_slots}</div><div class="kpi-sub">Active sessions</div></div>
+        <div class="kpi-card"><div class="kpi-label">Today's Collected (${esc(data.today_date)})</div><div class="kpi-value accent">₹${Number(s.today_collected).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div><div class="kpi-sub">Total all-time: ₹${Number(s.collected_revenue).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Unpaid Exits</div><div class="kpi-value" style="color:#fcd34d;">₹${Number(s.pending_revenue).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div><div class="kpi-sub">${pendingCount} driver(s) left unpaid</div></div>
+      `;
+
+      renderLotTabs("worker-lot-tabs", data.lots);
+      renderBayBoard("worker-bay-board", data.slots, "worker");
+
+      document.getElementById("w-parked-list").innerHTML = data.occupancy
+        .map(o => `<option value="${esc(o.reg_number)}">${esc(o.slot_number)} (${esc(o.lot_name)})</option>`)
+        .join("");
+      document.getElementById("w-parkable-list").innerHTML = data.parkable_vehicles
+        .map(v => `<option value="${esc(v.reg_number)}">${esc(v.vehicle_type)} — ${esc(v.make || "")} ${esc(v.model || "")}</option>`)
+        .join("");
+
+      // Currently Parked table
+      document.getElementById("w-occupancy-table").innerHTML = data.occupancy.length ? `
+        <table>
+          <thead><tr><th>Reg #</th><th>Type</th><th>Owner</th><th>Lot &amp; Slot</th><th>Entry Time</th><th>Running</th><th>Est. Fee</th><th>Action</th></tr></thead>
+          <tbody>
+            ${data.occupancy.map(o => `
+              <tr>
+                <td><strong>${esc(o.reg_number)}</strong></td>
+                <td>${esc(o.vehicle_type)}</td>
+                <td>${esc(o.owner_name)} (${esc(o.owner_phone)})</td>
+                <td>${esc(o.lot_name)} &bull; <strong>${esc(o.slot_number)}</strong></td>
+                <td>${esc(o.entry_time)}</td>
+                <td>${o.running_minutes} min</td>
+                <td><strong>₹${Number(o.estimated_fee).toFixed(2)}</strong></td>
+                <td><button class="btn btn-sm" onclick="workerPickExit('${esc(o.reg_number)}')">Select Exit</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<p style="color:#9ca3af;">No vehicles currently parked.</p>`;
+
+      // Unpaid Exits (with Gmail & Phone Number!)
+      document.getElementById("w-unpaid-table").innerHTML = data.pending_payments.length ? `
+        <table>
+          <thead><tr><th>Reg #</th><th>Type</th><th>Owner Name</th><th>Gmail / Email</th><th>Phone Number</th><th>Exit Time</th><th>Due</th><th>Collect Method</th><th>Action</th></tr></thead>
+          <tbody>
+            ${data.pending_payments.map(p => `
+              <tr>
+                <td><strong>${esc(p.reg_number)}</strong></td>
+                <td>${esc(p.vehicle_type)}</td>
+                <td>${esc(p.owner_name)}</td>
+                <td><a href="mailto:${esc(p.owner_email)}" style="color:#cbf229;">${esc(p.owner_email)}</a></td>
+                <td><strong>${esc(p.owner_phone)}</strong></td>
+                <td>${esc(p.exit_time)}</td>
+                <td><span class="badge badge-warn">₹${Number(p.amount_due).toFixed(2)}</span></td>
+                <td>
+                  <select id="settle-method-${p.payment_id}" style="background:#121316;color:#f3f4f6;border:1px solid #323640;border-radius:6px;padding:4px 6px;">
+                    <option value="UPI" ${p.payment_method === 'UPI' ? 'selected' : ''}>UPI</option>
+                    <option value="Card" ${p.payment_method === 'Card' ? 'selected' : ''}>Card</option>
+                    <option value="Cash" ${p.payment_method === 'Cash' ? 'selected' : ''}>Cash</option>
+                  </select>
+                </td>
+                <td><button class="btn btn-sm" onclick="settlePayment(${p.payment_id})">Mark Paid</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<p style="color:#9ca3af;">All exited drivers have paid!</p>`;
+
+      // Daily Collection History + Selected Date Breakdown
+      if (!selectedRevDate) selectedRevDate = data.today_date;
+      document.getElementById("w-rev-date").value = selectedRevDate;
+
+      document.getElementById("w-daily-history-table").innerHTML = data.daily_collection.length ? `
+        <table>
+          <thead><tr><th>Date</th><th>Paid Txns</th><th>UPI</th><th>Card</th><th>Cash</th><th>Total Collected</th></tr></thead>
+          <tbody>
+            ${data.daily_collection.map(d => `
+              <tr class="clickable-row ${d.collection_date === selectedRevDate ? 'selected-row' : ''}"
+                  onclick="loadRevenueForDate('${esc(d.collection_date)}')">
+                <td><strong>${esc(d.collection_date)}</strong></td>
+                <td>${d.paid_transactions}</td>
+                <td>₹${Number(d.upi_collected).toFixed(2)}</td>
+                <td>₹${Number(d.card_collected).toFixed(2)}</td>
+                <td>₹${Number(d.cash_collected).toFixed(2)}</td>
+                <td><strong style="color:#cbf229;">₹${Number(d.total_collected).toFixed(2)}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<p style="color:#9ca3af;">No paid collection history yet.</p>`;
+
+      if (data.selected_date_details) {
+        renderDayDetails(data.selected_date_details);
+      }
+
+      // Vehicles CRUD Table
+      const q = document.getElementById("veh-search").value.trim();
+      const t = document.getElementById("veh-type-filter").value;
+      if (q || t) {
+        searchVehicles();
+      } else {
+        renderVehiclesTable(data.vehicles || []);
+      }
+    }
+
+    function renderDayDetails(details) {
+      const s = details.summary;
+      document.getElementById("w-day-detail-title").textContent = `Money Collected on ${s.collection_date}`;
+      document.getElementById("w-day-detail-summary").innerHTML = `
+        <div class="kpi-row" style="margin-bottom:0;">
+          <div class="kpi-card"><div class="kpi-label">Total Collected</div><div class="kpi-value accent">₹${Number(s.total_collected).toFixed(2)}</div><div class="kpi-sub">${s.paid_count} paid transaction(s)</div></div>
+          <div class="kpi-card"><div class="kpi-label">By Method</div><div style="font-size:13px;margin-top:6px;">UPI: <strong>₹${Number(s.upi_collected).toFixed(2)}</strong><br/>Card: <strong>₹${Number(s.card_collected).toFixed(2)}</strong><br/>Cash: <strong>₹${Number(s.cash_collected).toFixed(2)}</strong></div></div>
+        </div>
+      `;
+      document.getElementById("w-day-detail-txns").innerHTML = details.transactions.length ? `
+        <table>
+          <thead><tr><th>Time</th><th>Reg #</th><th>Owner</th><th>Method</th><th>Amount</th></tr></thead>
+          <tbody>
+            ${details.transactions.map(t => `
+              <tr>
+                <td>${esc(t.payment_time)}</td>
+                <td><strong>${esc(t.reg_number)}</strong></td>
+                <td>${esc(t.owner_name)}</td>
+                <td>${esc(t.payment_method)}</td>
+                <td><strong style="color:#cbf229;">₹${Number(t.amount).toFixed(2)}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `<p style="color:#9ca3af;">No payments collected on ${esc(s.collection_date)}.</p>`;
+    }
+
+    async function loadRevenueForDate(dateStr) {
+      if (!dateStr) return;
+      selectedRevDate = dateStr;
+      document.getElementById("w-rev-date").value = dateStr;
+      try {
+        const details = await api(`/api/revenue-by-date?date=${encodeURIComponent(dateStr)}`);
+        renderDayDetails(details);
+        // Highlight matching row in daily history table
+        if (state && state.daily_collection) {
+          document.querySelectorAll("#w-daily-history-table tbody tr").forEach(tr => {
+            const d = tr.firstElementChild ? tr.firstElementChild.textContent.trim() : "";
+            tr.classList.toggle("selected-row", d === dateStr);
+          });
+        }
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    async function submitWorkerPark(e) {
+      e.preventDefault();
+      try {
+        const reg = document.getElementById("w-park-reg").value.trim();
+        const res = await api("/api/park", { reg_number: reg });
+        const r = res.result;
+        showBanner(`Parked ${r.reg_number} in ${r.lot_name} → ${r.slot_number}.`);
+        document.getElementById("w-park-reg").value = "";
+        await refreshAll();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    async function submitWorkerExit(e) {
+      e.preventDefault();
+      try {
+        const reg = document.getElementById("w-exit-reg").value.trim();
+        const method = document.getElementById("w-exit-method").value;
+        const status = document.getElementById("w-exit-status").value;
+        const res = await api("/api/exit", {
+          reg_number: reg,
+          payment_method: method,
+          payment_status: status
+        });
+        const r = res.result;
+        const recBox = document.getElementById("w-exit-receipt");
+        recBox.style.display = "block";
+        recBox.innerHTML = `<strong>Exit Recorded:</strong> ${esc(r.reg_number)} &bull; Duration: <strong>${r.duration_minutes} min</strong> &bull; Fee: <strong>₹${Number(r.fee).toFixed(2)}</strong> &bull; Status: <strong>${esc(r.payment_status)}</strong> (${esc(r.payment_method)})`;
+        showBanner(`Exited ${r.reg_number} — ₹${Number(r.fee).toFixed(2)} (${r.payment_status}).`);
+        document.getElementById("w-exit-reg").value = "";
+        await refreshAll();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    async function settlePayment(paymentId) {
+      const sel = document.getElementById("settle-method-" + paymentId);
+      const method = sel ? sel.value : "UPI";
+      try {
+        await api("/api/settle-payment", { payment_id: paymentId, payment_method: method });
+        showBanner(`Payment #${paymentId} marked Paid via ${method}. Today's revenue updated.`);
+        await refreshAll();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    /* ---------------- REGISTER + CRUD ---------------- */
+    async function submitRegister(e, source) {
+      e.preventDefault();
+      const prefix = source === "guest" ? "g-" : "w-reg-";
+      const numId = source === "guest" ? "g-reg" : "w-reg-num";
+      const owner = document.getElementById(prefix + "owner").value.trim();
+      const phone = document.getElementById(prefix + "phone").value.trim();
+      const regNumber = document.getElementById(numId).value.trim().toUpperCase();
+
+      if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
+        showBanner("Please enter a valid phone number (7 to 20 digits).", true);
+        return;
+      }
+
+      try {
+        const res = await api("/api/register", {
+          owner_name: owner,
+          phone: phone,
+          email: document.getElementById(prefix + "email").value.trim(),
+          address: document.getElementById(prefix + "address").value.trim(),
+          reg_number: regNumber,
+          vehicle_type: document.getElementById(prefix + "type").value,
+          make: document.getElementById(prefix + "make").value.trim(),
+          model: document.getElementById(prefix + "model").value.trim(),
+          color: document.getElementById(prefix + "color").value.trim()
+        });
+        const r = res.result;
+        e.target.reset();
+        showBanner(`Registered ${r.reg_number} (${r.vehicle_type}).`);
+        if (source === "guest") {
+          document.getElementById("ld-identifier").value = phone;
+          document.getElementById("ld-reg").value = r.reg_number;
+          openLoginModal("driver");
+        } else {
+          await refreshAll();
+        }
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    function renderVehiclesTable(vehicles) {
+      vehicleCache = vehicles || [];
+      const wrap = document.getElementById("w-vehicles-table");
+      if (!vehicleCache.length) {
+        wrap.innerHTML = `<p style="color:#9ca3af;">No matching vehicles found.</p>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table>
+          <thead><tr><th>Reg #</th><th>Type</th><th>Make &amp; Model</th><th>Owner</th><th>Phone</th><th>Email</th><th>Sessions</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${vehicleCache.map(v => `
+              <tr>
+                <td><strong>${esc(v.reg_number)}</strong></td>
+                <td>${esc(v.vehicle_type)}</td>
+                <td>${esc([v.make, v.model].filter(Boolean).join(" ") || "-")}</td>
+                <td>${esc(v.owner_name)}</td>
+                <td>${esc(v.owner_phone)}</td>
+                <td>${esc(v.owner_email || "-")}</td>
+                <td>${v.total_sessions}</td>
+                <td>
+                  <button class="btn btn-dark btn-sm" onclick="openEditModal(${v.vehicle_id})">Edit</button>
+                  <button class="btn btn-danger btn-sm" onclick="openDeleteModal(${v.vehicle_id})">Delete</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function searchVehicles() {
+      const q = document.getElementById("veh-search").value.trim();
+      const t = document.getElementById("veh-type-filter").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (t) params.set("type", t);
+      try {
+        const data = await api("/api/vehicles" + (params.toString() ? "?" + params.toString() : ""));
+        renderVehiclesTable(data.vehicles);
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    }
+
+    function resetVehicleFilter() {
       document.getElementById("veh-search").value = "";
       document.getElementById("veh-type-filter").value = "";
-      filterVehicles();
+      searchVehicles();
     }
 
-    function openEditModal(vehicleId) {
-      const v = vehicleCache.find(item => item.vehicle_id === vehicleId);
+    function openEditModal(id) {
+      const v = vehicleCache.find(x => x.vehicle_id === id);
       if (!v) return;
+      document.getElementById("edit-err").className = "banner err";
       document.getElementById("edit-vehicle-id").value = v.vehicle_id;
-      document.getElementById("edit-reg-number").value = v.reg_number || "";
-      document.getElementById("edit-vehicle-type").value = v.vehicle_type || "Car";
+      document.getElementById("edit-reg").value = v.reg_number || "";
+      document.getElementById("edit-type").value = v.vehicle_type || "Car";
       document.getElementById("edit-make").value = v.make || "";
       document.getElementById("edit-model").value = v.model || "";
       document.getElementById("edit-color").value = v.color || "";
-      document.getElementById("edit-owner-name").value = v.owner_name || "";
-      document.getElementById("edit-owner-phone").value = v.owner_phone || "";
-      document.getElementById("edit-owner-email").value = v.owner_email || "";
-      document.getElementById("edit-owner-address").value = v.owner_address || "";
-      document.getElementById("edit-modal").classList.add("show");
-    }
-
-    function closeEditModal() {
-      document.getElementById("edit-modal").classList.remove("show");
+      document.getElementById("edit-owner").value = v.owner_name || "";
+      document.getElementById("edit-phone").value = v.owner_phone || "";
+      document.getElementById("edit-email").value = v.owner_email || "";
+      document.getElementById("edit-address").value = v.owner_address || "";
+      document.getElementById("edit-modal").classList.add("open");
     }
 
     async function submitVehicleUpdate(e) {
       e.preventDefault();
-      const regNumber = document.getElementById("edit-reg-number").value.trim().toUpperCase();
-      const ownerName = document.getElementById("edit-owner-name").value.trim();
-      const phone = document.getElementById("edit-owner-phone").value.trim();
-
-      if (!ownerName || !phone || !regNumber) {
-        showToast("Owner name, phone, and registration number are required.", true);
-        return;
-      }
+      const errEl = document.getElementById("edit-err");
+      errEl.className = "banner err";
+      const phone = document.getElementById("edit-phone").value.trim();
       if (!/^[0-9+\-\s]{7,20}$/.test(phone)) {
-        showToast("Please enter a valid phone number (7 to 20 digits).", true);
+        errEl.textContent = "Please enter a valid phone number (7 to 20 digits).";
+        errEl.className = "banner err show";
         return;
       }
-
-      const payload = {
-        vehicle_id: Number(document.getElementById("edit-vehicle-id").value),
-        reg_number: regNumber,
-        vehicle_type: document.getElementById("edit-vehicle-type").value,
-        make: document.getElementById("edit-make").value.trim(),
-        model: document.getElementById("edit-model").value.trim(),
-        color: document.getElementById("edit-color").value.trim(),
-        owner_name: ownerName,
-        phone: phone,
-        email: document.getElementById("edit-owner-email").value.trim(),
-        address: document.getElementById("edit-owner-address").value.trim()
-      };
-
       try {
-        const res = await api("/api/vehicles/update", payload);
-        closeEditModal();
-        showToast(`Updated ${res.result.reg_number} successfully.`);
+        const res = await api("/api/vehicles/update", {
+          vehicle_id: Number(document.getElementById("edit-vehicle-id").value),
+          reg_number: document.getElementById("edit-reg").value.trim().toUpperCase(),
+          vehicle_type: document.getElementById("edit-type").value,
+          make: document.getElementById("edit-make").value.trim(),
+          model: document.getElementById("edit-model").value.trim(),
+          color: document.getElementById("edit-color").value.trim(),
+          owner_name: document.getElementById("edit-owner").value.trim(),
+          phone: phone,
+          email: document.getElementById("edit-email").value.trim(),
+          address: document.getElementById("edit-address").value.trim()
+        });
+        closeModal("edit-modal");
+        showBanner(`Updated ${res.result.reg_number} successfully.`);
         await refreshAll();
       } catch (err) {
-        showToast(err.message, true);
+        errEl.textContent = err.message;
+        errEl.className = "banner err show";
       }
     }
 
-    function openDeleteModal(vehicleId) {
-      const v = vehicleCache.find(item => item.vehicle_id === vehicleId);
+    function openDeleteModal(id) {
+      const v = vehicleCache.find(x => x.vehicle_id === id);
       if (!v) return;
-      pendingDeleteId = vehicleId;
-      document.getElementById("delete-confirm-text").textContent =
-        `Are you sure you want to delete vehicle ${v.reg_number} (${v.vehicle_type}) owned by ${v.owner_name}?`;
-      const sessions = Number(v.total_sessions || 0);
-      document.getElementById("delete-fk-note").textContent = sessions > 0
-        ? `Note: This vehicle has ${sessions} parking record(s). Database foreign-key constraint (ON DELETE RESTRICT) prevents deletion to preserve audit history.`
+      pendingDeleteId = id;
+      document.getElementById("delete-text").textContent =
+        `Delete vehicle ${v.reg_number} (${v.vehicle_type}) owned by ${v.owner_name}?`;
+      document.getElementById("delete-note").textContent = Number(v.total_sessions) > 0
+        ? `Note: This vehicle has ${v.total_sessions} parking record(s). Foreign-key constraint ON DELETE RESTRICT will block deletion.`
         : `This vehicle has 0 parking records and can be safely deleted.`;
-      document.getElementById("delete-modal").classList.add("show");
-    }
-
-    function closeDeleteModal() {
-      pendingDeleteId = null;
-      document.getElementById("delete-modal").classList.remove("show");
+      document.getElementById("delete-modal").classList.add("open");
     }
 
     async function confirmVehicleDelete() {
       if (!pendingDeleteId) return;
       try {
         const res = await api("/api/vehicles/delete", { vehicle_id: pendingDeleteId });
-        closeDeleteModal();
-        showToast(`Deleted vehicle ${res.deleted.reg_number}.`);
+        closeModal("delete-modal");
+        showBanner(`Deleted ${res.deleted.reg_number}.`);
         await refreshAll();
       } catch (err) {
-        closeDeleteModal();
-        showToast(err.message, true);
+        closeModal("delete-modal");
+        showBanner(err.message, true);
       }
     }
 
-    async function settlePayment(paymentId) {
-      try {
-        await api("/api/settle-payment", { payment_id: paymentId });
-        showToast(`Payment #${paymentId} marked Paid.`);
-        await refreshAll();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    }
+    function renderState(data) {
+      state = data;
+      renderAuthHeader(data);
 
-    function renderDashboard(data) {
-      latestState = data;
-      const s = data.summary;
-      document.getElementById("kpi-vacant").textContent = `${s.vacant_slots} / ${s.total_slots}`;
-      document.getElementById("kpi-slots-sub").textContent = `Reserved: ${s.reserved_slots} | Maintenance: ${s.maintenance_slots}`;
-      document.getElementById("kpi-occupied").textContent = s.occupied_slots;
-      document.getElementById("kpi-overstays-sub").textContent = `Active >24h overstays: ${data.overstays.filter(o => o.overstay_status === 'Active Overstay').length}`;
-      document.getElementById("kpi-revenue").textContent = `₹${Number(s.collected_revenue).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
-      document.getElementById("kpi-revenue-sub").textContent = `${s.completed_sessions} completed sessions`;
-      document.getElementById("kpi-pending").textContent = `₹${Number(s.pending_revenue).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
-      document.getElementById("kpi-pending-sub").textContent = `${data.pending_payments.length} pending invoice(s)`;
+      document.getElementById("view-guest").style.display = data.role === "guest" ? "block" : "none";
+      document.getElementById("view-driver").style.display = data.role === "driver" ? "block" : "none";
+      document.getElementById("view-worker").style.display = data.role === "worker" ? "block" : "none";
 
-      // Populate datalists
-      document.getElementById("registered-vehicles").innerHTML = data.parkable_vehicles
-        .map(v => `<option value="${v.reg_number}">${v.vehicle_type} - ${v.make || ""} ${v.model || ""}</option>`)
-        .join("");
-      document.getElementById("parked-vehicles").innerHTML = data.occupancy
-        .map(o => `<option value="${o.reg_number}">${o.slot_number} (${o.lot_name})</option>`)
-        .join("");
-
-      // Render Lot & Slot Grid
-      const lotMap = {};
-      data.lots.forEach(l => { lotMap[l.lot_id] = { ...l, slots: [] }; });
-      data.slots.forEach(sl => { if (lotMap[sl.lot_id]) lotMap[sl.lot_id].slots.push(sl); });
-
-      document.getElementById("lots-container").innerHTML = Object.values(lotMap).map(lot => `
-        <div class="lot-section">
-          <div class="lot-title">
-            <span>${lot.lot_name} <span style="color:var(--muted);font-weight:400">(${lot.location})</span></span>
-            <span style="color:var(--muted)">${lot.occupied}/${lot.total_capacity} occupied (${lot.occupancy_pct_of_capacity}%)</span>
-          </div>
-          <div class="slot-grid">
-            ${lot.slots.map(sl => {
-              const title = sl.reg_number
-                ? `${sl.slot_number} (${sl.slot_type}) — ${sl.reg_number} (${sl.running_minutes} min). Click to select for exit.`
-                : `${sl.slot_number} (${sl.slot_type}) — ${sl.status}`;
-              const click = sl.reg_number ? `onclick="selectForExit('${sl.reg_number}')"` : "";
-              return `<div class="slot ${sl.status}" title="${title}" ${click}>
-                <div class="slot-num">${sl.slot_number}</div>
-                <div class="slot-meta">${sl.reg_number ? sl.reg_number : sl.slot_type}</div>
-              </div>`;
-            }).join("")}
-          </div>
-        </div>
-      `).join("");
-
-      // Render Vehicles CRUD Table (preserve active filters if set)
-      const activeSearch = document.getElementById("veh-search").value.trim();
-      const activeType = document.getElementById("veh-type-filter").value;
-      if (activeSearch || activeType) {
-        filterVehicles();
-      } else {
-        renderVehiclesTable(data.vehicles || []);
-      }
-
-      // Report 1: Currently Parked
-      document.getElementById("rep-occupancy").innerHTML = data.occupancy.length ? `
-        <table>
-          <thead><tr><th>Reg #</th><th>Type</th><th>Owner</th><th>Lot &amp; Slot</th><th>Entry Time</th><th>Running</th><th>Est. Fee</th><th>Action</th></tr></thead>
-          <tbody>
-            ${data.occupancy.map(o => {
-              const hrs = Math.floor(o.running_minutes / 60);
-              const mins = String(o.running_minutes % 60).padStart(2, "0");
-              const isOver = o.running_minutes > 1440;
-              return `<tr>
-                <td><strong>${o.reg_number}</strong></td>
-                <td>${o.vehicle_type}</td>
-                <td>${o.owner_name} (${o.owner_phone})</td>
-                <td>${o.lot_name} &bull; <strong>${o.slot_number}</strong></td>
-                <td>${o.entry_time}</td>
-                <td>${hrs}h ${mins}m ${isOver ? '<span class="pill pill-danger">Overstay</span>' : ''}</td>
-                <td><strong>₹${Number(o.estimated_fee).toFixed(2)}</strong></td>
-                <td><button class="btn btn-sm" onclick="selectForExit('${o.reg_number}')">Exit</button></td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      ` : `<p style="color:var(--muted)">No vehicles currently parked.</p>`;
-
-      // Report 2: Peak Hours Chart + Table
-      const maxEntries = Math.max(1, ...data.peak_hours.map(h => h.entry_count));
-      document.getElementById("rep-peaks").innerHTML = `
-        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px">
-          Hourly entries across 30 days (gold bars = Top 4 entry peak hours via <code>RANK()</code>)
-        </div>
-        <div class="chart-bars">
-          ${data.peak_hours.map(h => {
-            const pct = Math.max(3, Math.round((h.entry_count / maxEntries) * 140));
-            const isPeak = h.entry_rank <= 4 && h.entry_count > 0;
-            return `<div class="bar-col" title="${h.time_window}: ${h.entry_count} entries (Rank #${h.entry_rank}), Avg Concurrent: ${h.avg_concurrent_vehicles}">
-              <div class="bar ${isPeak ? 'peak' : ''}" style="height:${pct}px"></div>
-              <div class="bar-lbl">${h.time_window.slice(0,2)}</div>
-            </div>`;
-          }).join("")}
-        </div>
-        <div class="table-wrap" style="margin-top:14px">
-          <table>
-            <thead><tr><th>Hour Window</th><th>Entries</th><th>Avg Concurrent</th><th>Peak Concurrent</th><th>Entry Rank</th><th>Concurrency Rank</th></tr></thead>
-            <tbody>
-              ${data.peak_hours.filter(h => h.entry_count > 0 || h.avg_concurrent_vehicles > 0).sort((a,b) => a.entry_rank - b.entry_rank).slice(0, 10).map(h => `
-                <tr>
-                  <td><strong>${h.time_window}</strong></td>
-                  <td>${h.entry_count}</td>
-                  <td>${h.avg_concurrent_vehicles}</td>
-                  <td>${h.peak_concurrent_vehicles}</td>
-                  <td>#${h.entry_rank}</td>
-                  <td>#${h.concurrency_rank}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
-
-      // Report 3: Revenue & Methods
-      document.getElementById("rep-revenue").innerHTML = `
-        <div class="grid-2">
-          <div class="table-wrap">
-            <h3 style="margin:0 0 8px;font-size:0.9rem">Daily Revenue (Last 12 Active Days)</h3>
-            <table>
-              <thead><tr><th>Date</th><th>Sessions</th><th>Billed</th><th>Collected</th><th>Pending</th></tr></thead>
-              <tbody>
-                ${data.daily_revenue.map(d => `
-                  <tr>
-                    <td>${d.revenue_date}</td>
-                    <td>${d.completed_sessions}</td>
-                    <td>₹${Number(d.total_billed).toFixed(2)}</td>
-                    <td>₹${Number(d.collected_revenue).toFixed(2)}</td>
-                    <td>${Number(d.pending_amount) > 0 ? `<span class="pill pill-warn">₹${Number(d.pending_amount).toFixed(2)}</span>` : "₹0.00"}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-          <div class="table-wrap">
-            <h3 style="margin:0 0 8px;font-size:0.9rem">Revenue by Payment Method</h3>
-            <table>
-              <thead><tr><th>Method</th><th>Txns</th><th>Collected</th><th>Pending</th><th>Share</th></tr></thead>
-              <tbody>
-                ${data.payment_methods.map(m => `
-                  <tr>
-                    <td><strong>${m.payment_method}</strong></td>
-                    <td>${m.total_transactions}</td>
-                    <td>₹${Number(m.collected_revenue).toFixed(2)}</td>
-                    <td>₹${Number(m.pending_revenue).toFixed(2)}</td>
-                    <td>${m.share_of_collected_pct}%</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-
-      // Report 4: Overstays & Pending Payments
-      document.getElementById("rep-overstays").innerHTML = `
-        <div class="grid-2">
-          <div class="table-wrap">
-            <h3 style="margin:0 0 8px;font-size:0.9rem">Overstay Vehicles (&gt; 24 hrs)</h3>
-            <table>
-              <thead><tr><th>Reg #</th><th>Type</th><th>Lot / Slot</th><th>Hours</th><th>Status</th><th>Fee/Est.</th></tr></thead>
-              <tbody>
-                ${data.overstays.map(o => `
-                  <tr>
-                    <td><strong>${o.reg_number}</strong></td>
-                    <td>${o.vehicle_type}</td>
-                    <td>${o.lot_name} (${o.slot_number})</td>
-                    <td>${o.duration_hours}h</td>
-                    <td><span class="pill ${o.overstay_status === 'Active Overstay' ? 'pill-danger' : 'pill-warn'}">${o.overstay_status}</span></td>
-                    <td>₹${Number(o.fee_or_estimate).toFixed(2)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-          <div class="table-wrap">
-            <h3 style="margin:0 0 8px;font-size:0.9rem">Pending Payments</h3>
-            ${data.pending_payments.length ? `
-            <table>
-              <thead><tr><th>ID</th><th>Reg #</th><th>Owner</th><th>Method</th><th>Due</th><th>Action</th></tr></thead>
-              <tbody>
-                ${data.pending_payments.map(p => `
-                  <tr>
-                    <td>#${p.payment_id}</td>
-                    <td><strong>${p.reg_number}</strong></td>
-                    <td>${p.owner_name}</td>
-                    <td>${p.payment_method}</td>
-                    <td><strong>₹${Number(p.amount_due).toFixed(2)}</strong></td>
-                    <td><button class="btn btn-sm" onclick="settlePayment(${p.payment_id})">Mark Paid</button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>` : `<p style="color:var(--muted)">All payments settled!</p>`}
-          </div>
-        </div>
-      `;
-
-      // Report 5: Top Parkers & Vehicle Types
-      document.getElementById("rep-insights").innerHTML = `
-        <div class="grid-2">
-          <div class="table-wrap">
-            <h3 style="margin:0 0 8px;font-size:0.9rem">Top 5 Frequent Parkers</h3>
-            <table>
-              <thead><tr><th>Owner</th><th>Phone</th><th>Vehicles</th><th>Visits</th><th>Hours</th><th>Total Billed</th></tr></thead>
-              <tbody>
-                ${data.top_parkers.map(p => `
-                  <tr>
-                    <td><strong>${p.owner_name}</strong></td>
-                    <td>${p.phone}</td>
-                    <td>${p.vehicles_owned}</td>
-                    <td>${p.total_visits}</td>
-                    <td>${p.total_hours_parked}h</td>
-                    <td>₹${Number(p.total_fee_billed).toFixed(2)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-          <div class="table-wrap">
-            <h3 style="margin:0 0 8px;font-size:0.9rem">Average Duration by Vehicle Type</h3>
-            <table>
-              <thead><tr><th>Type</th><th>Sessions</th><th>Avg Min</th><th>Avg Hrs</th><th>Avg Fee</th></tr></thead>
-              <tbody>
-                ${data.avg_by_type.map(t => `
-                  <tr>
-                    <td><strong>${t.vehicle_type}</strong></td>
-                    <td>${t.completed_sessions}</td>
-                    <td>${t.avg_duration_minutes}</td>
-                    <td>${t.avg_duration_hours}h</td>
-                    <td>₹${Number(t.avg_fee).toFixed(2)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+      if (data.role === "worker") renderWorker(data);
+      else if (data.role === "driver") renderDriver(data);
+      else renderGuest(data);
     }
 
     async function refreshAll() {
       try {
-        const data = await api("/api/dashboard");
-        renderDashboard(data);
+        const q = selectedRevDate ? `?date=${encodeURIComponent(selectedRevDate)}` : "";
+        const data = await api("/api/dashboard" + q);
+        renderState(data);
       } catch (err) {
-        showToast("Refresh error: " + err.message, true);
+        showBanner("Error: " + err.message, true);
       }
     }
 
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeModal("login-modal");
+        closeModal("edit-modal");
+        closeModal("delete-modal");
+      }
+    });
+
     refreshAll();
-    setInterval(refreshAll, 15000);
   </script>
 </body>
+
 </html>

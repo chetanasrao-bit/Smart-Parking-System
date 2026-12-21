@@ -1,9 +1,11 @@
 """
 Smart Parking Management System - Integration & Concurrency Test Script
 Tests:
-  1. Web API CRUD flow (Create, Read/Search/Filter, Update, Delete)
-  2. Foreign-key delete restriction when vehicle has parking history
-  3. Concurrent park_vehicle() calls using FOR UPDATE SKIP LOCKED
+  1. Worker login, Driver login, and role-based access control
+  2. Driver slot selection (park_vehicle_in_slot) & Worker unpaid/paid exit
+  3. Day-by-day revenue lookup by date
+  4. Web API CRUD flow (Create, Read/Search/Filter, Update, Delete + FK check)
+  5. Concurrent park_vehicle() calls using FOR UPDATE SKIP LOCKED
 """
 
 import argparse
@@ -17,17 +19,18 @@ import mysql.connector
 import web_app
 
 
-def http_json(base_url, path, payload=None):
+def http_json(base_url, path, payload=None, token=None):
     """Send GET or POST JSON request and return (status_code, parsed_json)."""
     url = base_url + path
+    headers = {}
+    if token:
+        headers["X-Auth-Token"] = token
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(
-            url, data=data, method="POST",
-            headers={"Content-Type": "application/json"},
-        )
+        headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(url, data=data, method="POST", headers=headers)
     else:
-        req = urllib.request.Request(url, method="GET")
+        req = urllib.request.Request(url, method="GET", headers=headers)
 
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -36,17 +39,28 @@ def http_json(base_url, path, payload=None):
         return err.code, json.loads(err.read().decode("utf-8"))
 
 
-def test_crud_api(base_url, db_cfg):
-    """Verify full Create -> Read/Filter -> Update -> FK-Blocked Delete -> Safe Delete."""
+def test_crud_and_roles(base_url, db_cfg):
+    """Verify Worker & Driver logins, slot picking, unpaid exit, daily revenue, and CRUD."""
     results = []
     reg = "KA99CRUD01"
     phone = "9899900111"
+    email = "crud.driver@gmail.com"
 
-    # 1. Create
+    # 1. Worker login
+    code_wl, body_wl = http_json(base_url, "/api/login", {
+        "mode": "worker",
+        "username": "worker@smartpark.com",
+        "password": "worker123",
+    })
+    assert code_wl == 200 and body_wl["session"]["role"] == "worker", f"Worker login failed: {body_wl}"
+    worker_token = body_wl["token"]
+    results.append(("Worker Login", "PASS", body_wl["session"]["username"]))
+
+    # 2. Create (Register new driver & vehicle)
     code, body = http_json(base_url, "/api/register", {
         "owner_name": "Test CRUD User",
         "phone": phone,
-        "email": "crud.test@example.com",
+        "email": email,
         "address": "Yelahanka, Bengaluru",
         "reg_number": reg,
         "vehicle_type": "Car",
@@ -59,7 +73,7 @@ def test_crud_api(base_url, db_cfg):
     owner_id = body["result"]["owner_id"]
     results.append(("API Create (Register)", "PASS", f"Created vehicle_id={veh_id}"))
 
-    # 2. Duplicate registration rejected
+    # 3. Duplicate registration rejected
     code_dup, body_dup = http_json(base_url, "/api/register", {
         "owner_name": "Dup User",
         "phone": "9899900222",
@@ -69,38 +83,77 @@ def test_crud_api(base_url, db_cfg):
     assert code_dup == 400 and "Duplicate" in body_dup["error"], f"Dup check failed: {body_dup}"
     results.append(("API Duplicate Rejection", "PASS", body_dup["error"]))
 
-    # 3. Read & Search/Filter
-    code_r, body_r = http_json(base_url, f"/api/vehicles?q={reg}&type=Car")
+    # 4. Driver login & role restriction check (driver cannot exit or delete)
+    code_dl, body_dl = http_json(base_url, "/api/login", {
+        "mode": "driver",
+        "identifier": email,
+        "reg_number": reg,
+    })
+    assert code_dl == 200 and body_dl["session"]["role"] == "driver", f"Driver login failed: {body_dl}"
+    driver_token = body_dl["token"]
+    results.append(("Driver Login", "PASS", f"{reg} ({email})"))
+
+    code_forbid, _ = http_json(base_url, "/api/exit", {"reg_number": reg}, token=driver_token)
+    assert code_forbid == 403, f"Expected 403 when driver tries exit, got {code_forbid}"
+    results.append(("Driver Blocked From Worker Exit", "PASS", "403 Forbidden"))
+
+    # 5. Driver chooses a specific available Car slot & parks
+    _, dash_d = http_json(base_url, "/api/dashboard", token=driver_token)
+    vacant_car_slot = next(s for s in dash_d["slots"] if s["slot_type"] == "Car" and s["status"] == "Vacant")
+    code_dp, body_dp = http_json(base_url, "/api/driver/park", {
+        "reg_number": reg,
+        "slot_id": vacant_car_slot["slot_id"],
+    }, token=driver_token)
+    assert code_dp == 200 and body_dp["result"]["slot_number"] == vacant_car_slot["slot_number"]
+    results.append(("Driver Slot Selection Park", "PASS", f"Parked at {vacant_car_slot['slot_number']}"))
+
+    # 6. Worker exits vehicle as Pending (Left Unpaid), checks Gmail & Phone, then settles & checks today's revenue
+    code_ex, body_ex = http_json(base_url, "/api/exit", {
+        "reg_number": reg,
+        "payment_method": "UPI",
+        "payment_status": "Pending",
+    }, token=worker_token)
+    assert code_ex == 200 and body_ex["result"]["payment_status"] == "Pending"
+
+    _, dash_w = http_json(base_url, "/api/dashboard", token=worker_token)
+    unpaid_match = [p for p in dash_w["pending_payments"] if p["reg_number"] == reg]
+    assert unpaid_match and unpaid_match[0]["owner_email"] == email and unpaid_match[0]["owner_phone"] == phone
+    results.append(("Unpaid Exit Contact Lookup", "PASS", f"Found {email} / {phone}"))
+
+    pay_id = unpaid_match[0]["payment_id"]
+    code_st, _ = http_json(base_url, "/api/settle-payment", {"payment_id": pay_id, "payment_method": "Cash"}, token=worker_token)
+    assert code_st == 200
+
+    today_str = dash_w["today_date"]
+    code_rev, body_rev = http_json(base_url, f"/api/revenue-by-date?date={today_str}", token=worker_token)
+    assert code_rev == 200 and body_rev["summary"]["paid_count"] >= 1
+    results.append(("Daily Revenue By Date", "PASS", f"{today_str} paid_count={body_rev['summary']['paid_count']}"))
+
+    # 7. Worker Read/Search/Filter + Update + FK-Blocked Delete
+    code_r, body_r = http_json(base_url, f"/api/vehicles?q={reg}&type=Car", token=worker_token)
     assert code_r == 200 and len(body_r["vehicles"]) == 1, f"Search failed: {body_r}"
     results.append(("API Read & Search/Filter", "PASS", f"Found {body_r['vehicles'][0]['reg_number']}"))
 
-    # 4. Update
     code_u, body_u = http_json(base_url, "/api/vehicles/update", {
         "vehicle_id": veh_id,
         "owner_name": "Test CRUD Updated",
         "phone": phone,
-        "email": "crud.test@example.com",
+        "email": email,
         "address": "Sahakara Nagar, Bengaluru",
         "reg_number": reg,
         "vehicle_type": "Car",
         "make": "Tata",
         "model": "Tiago EV",
         "color": "Blue",
-    })
+    }, token=worker_token)
     assert code_u == 200 and body_u["result"]["color"] == "Blue", f"Update failed: {body_u}"
     results.append(("API Update Vehicle & Owner", "PASS", "Updated color=Blue, model=Tiago EV"))
 
-    # 5. Park & Exit to create history, then confirm FK blocks deletion
-    code_p, _ = http_json(base_url, "/api/park", {"reg_number": reg})
-    assert code_p == 200
-    code_e, _ = http_json(base_url, "/api/exit", {"reg_number": reg, "payment_method": "UPI"})
-    assert code_e == 200
-
-    code_del_fk, body_del_fk = http_json(base_url, "/api/vehicles/delete", {"vehicle_id": veh_id})
+    code_del_fk, body_del_fk = http_json(base_url, "/api/vehicles/delete", {"vehicle_id": veh_id}, token=worker_token)
     assert code_del_fk == 400 and "foreign-key" in body_del_fk["error"].lower(), f"FK check failed: {body_del_fk}"
     results.append(("API FK Delete Protection", "PASS", body_del_fk["error"]))
 
-    # 6. Register unreferenced vehicle & delete safely
+    # 8. Register unreferenced vehicle & delete safely
     code2, body2 = http_json(base_url, "/api/register", {
         "owner_name": "Safe Delete User",
         "phone": "9899900333",
@@ -111,7 +164,7 @@ def test_crud_api(base_url, db_cfg):
     del_id = body2["result"]["vehicle_id"]
     del_owner_id = body2["result"]["owner_id"]
 
-    code_d, body_d = http_json(base_url, "/api/vehicles/delete", {"vehicle_id": del_id})
+    code_d, body_d = http_json(base_url, "/api/vehicles/delete", {"vehicle_id": del_id}, token=worker_token)
     assert code_d == 200 and body_d["ok"] is True
     results.append(("API Safe Delete (0 history)", "PASS", f"Deleted vehicle_id={del_id}"))
 
@@ -142,7 +195,6 @@ def test_concurrency(db_cfg):
     outcomes = []
 
     try:
-        # Leave exactly 1 Vacant Truck slot; temporarily mark others Reserved
         cur.execute("SELECT slot_id FROM parking_slot WHERE slot_type = 'Truck' AND status = 'Vacant' ORDER BY slot_id")
         vacant_trucks = [row[0] for row in cur.fetchall()]
         if len(vacant_trucks) > 1:
@@ -151,7 +203,6 @@ def test_concurrency(db_cfg):
             cur.execute(f"UPDATE parking_slot SET status = 'Reserved' WHERE slot_id IN ({fmt})", saved_slots)
             conn.commit()
 
-        # Two unparked Trucks from sample_data.sql: KA04HH4021 and KA02MM4025
         barrier = threading.Barrier(2)
 
         def worker(reg_no):
@@ -179,7 +230,6 @@ def test_concurrency(db_cfg):
         assert parked_count == 1 and rejected_count == 1, f"Unexpected concurrency outcome: {outcomes}"
         return ("Concurrent park_vehicle (2 threads, 1 slot)", "PASS", str(outcomes))
     finally:
-        # Clean up any active test session for KA04HH4021 / KA02MM4025 and restore slots
         for reg_no in ("KA04HH4021", "KA02MM4025"):
             cur.execute(
                 """
@@ -198,7 +248,7 @@ def test_concurrency(db_cfg):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run CRUD and Concurrency integration tests")
+    parser = argparse.ArgumentParser(description="Run CRUD, Auth, and Concurrency integration tests")
     parser.add_argument("--host", default=os.getenv("MYSQL_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.getenv("MYSQL_PORT", "3306")))
     parser.add_argument("--user", default=os.getenv("MYSQL_USER", "root"))
@@ -222,7 +272,7 @@ def main():
 
     try:
         base_url = f"http://127.0.0.1:{port}"
-        results = test_crud_api(base_url, db_cfg)
+        results = test_crud_and_roles(base_url, db_cfg)
         results.append(test_concurrency(db_cfg))
         for name, status, detail in results:
             print(f"[{status}] {name}: {detail}")

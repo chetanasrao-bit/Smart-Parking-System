@@ -9,7 +9,9 @@ USE smart_parking_db;
 DROP FUNCTION  IF EXISTS calculate_fee;
 DROP PROCEDURE IF EXISTS register_vehicle;
 DROP PROCEDURE IF EXISTS park_vehicle;
+DROP PROCEDURE IF EXISTS park_vehicle_in_slot;
 DROP PROCEDURE IF EXISTS exit_vehicle;
+DROP PROCEDURE IF EXISTS exit_vehicle_status;
 DROP TRIGGER   IF EXISTS trg_parking_record_before_insert;
 DROP TRIGGER   IF EXISTS trg_parking_record_after_insert;
 DROP TRIGGER   IF EXISTS trg_parking_record_after_update;
@@ -249,6 +251,99 @@ BEGIN
 END$$
 
 -- ============================================================================
+-- STORED PROCEDURE: park_vehicle_in_slot
+-- Allows a logged-in driver to choose a specific vacant slot matching their
+-- vehicle type, locked safely with FOR UPDATE SKIP LOCKED.
+-- ============================================================================
+CREATE PROCEDURE park_vehicle_in_slot(
+    IN p_reg_number VARCHAR(20),
+    IN p_slot_id    INT
+)
+BEGIN
+    DECLARE v_vehicle_id    INT;
+    DECLARE v_vehicle_type  ENUM('Bike', 'Car', 'SUV', 'Truck');
+    DECLARE v_slot_id       INT;
+    DECLARE v_slot_type     ENUM('Bike', 'Car', 'SUV', 'Truck');
+    DECLARE v_slot_status   ENUM('Vacant', 'Occupied', 'Reserved', 'Maintenance');
+    DECLARE v_slot_number   VARCHAR(20);
+    DECLARE v_lot_name      VARCHAR(100);
+    DECLARE v_record_id     INT;
+    DECLARE v_entry_time    DATETIME;
+    DECLARE v_norm_reg      VARCHAR(20);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    SET v_norm_reg = UPPER(TRIM(p_reg_number));
+
+    SELECT vehicle_id, vehicle_type
+      INTO v_vehicle_id, v_vehicle_type
+      FROM vehicle
+     WHERE reg_number = v_norm_reg
+     LIMIT 1;
+
+    IF v_vehicle_id IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Vehicle not found. Please register the vehicle before parking.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+          FROM parking_record
+         WHERE vehicle_id = v_vehicle_id
+           AND exit_time IS NULL
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Double-parking blocked: vehicle already has an active parking session.';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT ps.slot_id, ps.slot_type, ps.status, ps.slot_number, pl.lot_name
+      INTO v_slot_id, v_slot_type, v_slot_status, v_slot_number, v_lot_name
+      FROM parking_slot ps
+      JOIN parking_lot pl ON pl.lot_id = ps.lot_id
+     WHERE ps.slot_id = p_slot_id
+     LIMIT 1
+     FOR UPDATE SKIP LOCKED;
+
+    IF v_slot_id IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Selected parking slot is unavailable or currently locked.';
+    END IF;
+
+    IF v_slot_status <> 'Vacant' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Selected parking slot is not vacant.';
+    END IF;
+
+    IF v_slot_type <> v_vehicle_type THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Selected slot type does not match your vehicle type.';
+    END IF;
+
+    SET v_entry_time = NOW();
+
+    INSERT INTO parking_record (vehicle_id, slot_id, entry_time)
+    VALUES (v_vehicle_id, v_slot_id, v_entry_time);
+
+    SET v_record_id = LAST_INSERT_ID();
+
+    COMMIT;
+
+    SELECT v_record_id    AS record_id,
+           v_norm_reg     AS reg_number,
+           v_vehicle_type AS vehicle_type,
+           v_lot_name     AS lot_name,
+           v_slot_number  AS slot_number,
+           v_entry_time   AS entry_time,
+           'Occupied'     AS slot_status;
+END$$
+
+-- ============================================================================
 -- STORED PROCEDURE: exit_vehicle
 -- Closes the active session, computes duration & fee via calculate_fee(),
 -- inserts the Payment record, and frees the slot (via trigger).
@@ -326,6 +421,88 @@ BEGIN
            v_fee           AS fee,
            p_payment_method AS payment_method,
            'Paid'          AS payment_status;
+END$$
+
+-- ============================================================================
+-- STORED PROCEDURE: exit_vehicle_status
+-- Used by the Worker to close a session as either Paid or Pending (unpaid).
+-- ============================================================================
+CREATE PROCEDURE exit_vehicle_status(
+    IN p_reg_number      VARCHAR(20),
+    IN p_payment_method  ENUM('Cash', 'Card', 'UPI'),
+    IN p_payment_status  ENUM('Paid', 'Pending')
+)
+BEGIN
+    DECLARE v_vehicle_id      INT;
+    DECLARE v_vehicle_type    ENUM('Bike', 'Car', 'SUV', 'Truck');
+    DECLARE v_record_id       INT;
+    DECLARE v_slot_id         INT;
+    DECLARE v_entry_time      DATETIME;
+    DECLARE v_exit_time       DATETIME;
+    DECLARE v_duration_min    INT;
+    DECLARE v_fee             DECIMAL(10, 2);
+    DECLARE v_norm_reg        VARCHAR(20);
+    DECLARE v_pay_time        DATETIME;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    SET v_norm_reg = UPPER(TRIM(p_reg_number));
+
+    SELECT vehicle_id, vehicle_type
+      INTO v_vehicle_id, v_vehicle_type
+      FROM vehicle
+     WHERE reg_number = v_norm_reg
+     LIMIT 1;
+
+    IF v_vehicle_id IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Vehicle not found.';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT record_id, slot_id, entry_time
+      INTO v_record_id, v_slot_id, v_entry_time
+      FROM parking_record
+     WHERE vehicle_id = v_vehicle_id
+       AND exit_time IS NULL
+     LIMIT 1
+     FOR UPDATE;
+
+    IF v_record_id IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No active parking session found for this vehicle.';
+    END IF;
+
+    SET v_exit_time    = NOW();
+    SET v_duration_min = TIMESTAMPDIFF(MINUTE, v_entry_time, v_exit_time);
+    SET v_fee          = calculate_fee(v_vehicle_type, v_entry_time, v_exit_time);
+    SET v_pay_time     = IF(p_payment_status = 'Paid', v_exit_time, NULL);
+
+    UPDATE parking_record
+       SET exit_time        = v_exit_time,
+           duration_minutes = v_duration_min,
+           fee              = v_fee
+     WHERE record_id = v_record_id;
+
+    INSERT INTO payment (record_id, amount, payment_method, payment_time, payment_status)
+    VALUES (v_record_id, v_fee, p_payment_method, v_pay_time, p_payment_status);
+
+    COMMIT;
+
+    SELECT v_record_id      AS record_id,
+           v_norm_reg       AS reg_number,
+           v_slot_id        AS slot_id,
+           v_entry_time     AS entry_time,
+           v_exit_time      AS exit_time,
+           v_duration_min   AS duration_minutes,
+           v_fee            AS fee,
+           p_payment_method AS payment_method,
+           p_payment_status AS payment_status;
 END$$
 
 -- ============================================================================
