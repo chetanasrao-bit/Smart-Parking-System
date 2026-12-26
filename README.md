@@ -8,16 +8,19 @@ A complete, runnable **DBMS course project** focused on **time-based records**, 
 
 | Order | File | Purpose |
 | :--- | :--- | :--- |
-| 1 | [`schema.sql`](schema.sql) | Creates `smart_parking_db`, all 7 normalized 3NF tables, constraints, generated uniqueness columns, and indexes. |
-| 2 | [`procedures_triggers.sql`](procedures_triggers.sql) | Creates `calculate_fee()`, `register_vehicle()`, `park_vehicle()`, `exit_vehicle()`, and 4 slot-sync/guard triggers. |
+| Optional | [`reset_db.sql`](reset_db.sql) | Explicit destructive reset (`DROP DATABASE IF EXISTS smart_parking_db`). Run **only** when wiping a demo DB. |
+| 1 | [`schema.sql`](schema.sql) | Non-destructive setup (`CREATE DATABASE IF NOT EXISTS`), all 7 normalized 3NF tables, `rate` FKs, constraints, generated uniqueness columns, and indexes. |
+| 2 | [`procedures_triggers.sql`](procedures_triggers.sql) | Creates `calculate_fee()`, `register_vehicle()`, `park_vehicle()`, `park_vehicle_in_slot()`, `exit_vehicle()`, `exit_vehicle_status()`, and 10 integrity/slot-sync triggers. |
 | 3 | [`views.sql`](views.sql) | Creates reporting views: `v_vacant_slots`, `v_current_occupancy`, `v_daily_revenue`. |
 | 4 | [`sample_data.sql`](sample_data.sql) | Seeds 4 rate cards, 3 lots (60 slots), 25 owners, 30 vehicles, 220 historical sessions (30 days), 6 active sessions, and payments. |
 | 5 | [`queries.sql`](queries.sql) | Runs 14 SQL tasks covering reporting, DML (`INSERT`/`UPDATE`/`DELETE`), nested subqueries, `GROUP BY ... HAVING`, and `EXPLAIN` index checks. |
 | 6 | [`test_scenarios.sql`](test_scenarios.sql) | Automated SQL verification suite covering 13 positive, negative, constraint, rollback, and view scenarios (leaves DB clean). |
-| — | [`test_app.py`](test_app.py) | Python integration & multi-threaded concurrency test suite (API CRUD + `FOR UPDATE SKIP LOCKED` race test). |
+| — | [`test_app.py`](test_app.py) | Python integration & multi-threaded concurrency test suite (auth, driver slot picking, unpaid exit, duplicate settlement `409`, maintenance guards, API CRUD, and `FOR UPDATE SKIP LOCKED` race test). |
+| — | [`AUDIT.md`](AUDIT.md) | Complete technical audit of bugs, loopholes, security gaps, and database integrity fixes. |
+| — | [`VIVA_GUIDE.md`](VIVA_GUIDE.md) | Simple 2nd-year CS viva explanation of every table, key, trigger, procedure, fee rule, and Python–MySQL flow. |
 | — | [`normalization.md`](normalization.md) | Step-by-step UNF → 1NF → 2NF → 3NF normalization write-up with verified functional dependencies. |
 | — | [`cli.py`](cli.py) | Optional thin Python CLI (`mysql-connector-python`) to demo register, park, exit, and reports. |
-| — | [`web_app.py`](web_app.py) / [`dashboard.html`](dashboard.html) | Interactive browser dashboard (live slot map, gate forms, full Vehicle CRUD management, peak hours chart, reports). |
+| — | [`web_app.py`](web_app.py) / [`dashboard.html`](dashboard.html) | Light SaaS web application with separate Driver & Worker dashboards, bay selection, maintenance toggles, unpaid contacts, vehicle CRUD, and revenue analytics. |
 | — | [`diagrams/`](diagrams/) | Editable `.drawio` & `.svg` diagram sources and high-DPI `.png` exports (Architecture, Modules, DFD, Chen ER, Relational Schema). |
 | — | [`report/`](report/) | Official BMSIT&M DBMS Mini Project Report (`.docx`) and generator script. |
 

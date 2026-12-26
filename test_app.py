@@ -83,7 +83,15 @@ def test_crud_and_roles(base_url, db_cfg):
     assert code_dup == 400 and "Duplicate" in body_dup["error"], f"Dup check failed: {body_dup}"
     results.append(("API Duplicate Rejection", "PASS", body_dup["error"]))
 
-    # 4. Driver login & role restriction check (driver cannot exit or delete)
+    # 4. Driver login & role restriction check (invalid login -> 401; driver cannot exit -> 403)
+    code_bad_dl, _ = http_json(base_url, "/api/login", {
+        "mode": "driver",
+        "identifier": "0000000000",
+        "reg_number": "KA00NOPE00",
+    })
+    assert code_bad_dl == 401, f"Expected 401 for invalid driver login, got {code_bad_dl}"
+    results.append(("Invalid Driver Login Blocked", "PASS", "401 Unauthorized"))
+
     code_dl, body_dl = http_json(base_url, "/api/login", {
         "mode": "driver",
         "identifier": email,
@@ -97,7 +105,7 @@ def test_crud_and_roles(base_url, db_cfg):
     assert code_forbid == 403, f"Expected 403 when driver tries exit, got {code_forbid}"
     results.append(("Driver Blocked From Worker Exit", "PASS", "403 Forbidden"))
 
-    # 5. Driver chooses a specific available Car slot & parks
+    # 5. Driver chooses a specific available Car slot & parks; occupied slot cannot enter Maintenance
     _, dash_d = http_json(base_url, "/api/dashboard", token=driver_token)
     vacant_car_slot = next(s for s in dash_d["slots"] if s["slot_type"] == "Car" and s["status"] == "Vacant")
     code_dp, body_dp = http_json(base_url, "/api/driver/park", {
@@ -107,7 +115,14 @@ def test_crud_and_roles(base_url, db_cfg):
     assert code_dp == 200 and body_dp["result"]["slot_number"] == vacant_car_slot["slot_number"]
     results.append(("Driver Slot Selection Park", "PASS", f"Parked at {vacant_car_slot['slot_number']}"))
 
-    # 6. Worker exits vehicle as Pending (Left Unpaid), checks Gmail & Phone, then settles & checks today's revenue
+    code_maint_occ, _ = http_json(base_url, "/api/slots/status", {
+        "slot_id": vacant_car_slot["slot_id"],
+        "status": "Maintenance",
+    }, token=worker_token)
+    assert code_maint_occ == 400, f"Expected 400 when marking occupied slot Maintenance, got {code_maint_occ}"
+    results.append(("Occupied Slot Maintenance Blocked", "PASS", "400 Rejected"))
+
+    # 6. Worker exits vehicle as Pending (Left Unpaid), checks Gmail & Phone, settles, blocks duplicate settle (409)
     code_ex, body_ex = http_json(base_url, "/api/exit", {
         "reg_number": reg,
         "payment_method": "UPI",
@@ -123,6 +138,14 @@ def test_crud_and_roles(base_url, db_cfg):
     pay_id = unpaid_match[0]["payment_id"]
     code_st, _ = http_json(base_url, "/api/settle-payment", {"payment_id": pay_id, "payment_method": "Cash"}, token=worker_token)
     assert code_st == 200
+
+    code_st_dup, _ = http_json(base_url, "/api/settle-payment", {"payment_id": pay_id, "payment_method": "Cash"}, token=worker_token)
+    assert code_st_dup == 409, f"Expected 409 on duplicate payment settlement, got {code_st_dup}"
+    results.append(("Duplicate Payment Settlement Blocked", "PASS", "409 Conflict"))
+
+    code_dh, body_dh = http_json(base_url, "/api/driver/history?status=Paid", token=driver_token)
+    assert code_dh == 200 and any(h["reg_number"] == reg for h in body_dh["history"])
+    results.append(("Driver History Filter (Paid)", "PASS", f"Found {reg} in history"))
 
     today_str = dash_w["today_date"]
     code_rev, body_rev = http_json(base_url, f"/api/revenue-by-date?date={today_str}", token=worker_token)

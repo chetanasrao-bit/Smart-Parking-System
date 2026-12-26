@@ -13,9 +13,15 @@ DROP PROCEDURE IF EXISTS park_vehicle_in_slot;
 DROP PROCEDURE IF EXISTS exit_vehicle;
 DROP PROCEDURE IF EXISTS exit_vehicle_status;
 DROP TRIGGER   IF EXISTS trg_parking_record_before_insert;
+DROP TRIGGER   IF EXISTS trg_parking_record_before_update;
 DROP TRIGGER   IF EXISTS trg_parking_record_after_insert;
 DROP TRIGGER   IF EXISTS trg_parking_record_after_update;
 DROP TRIGGER   IF EXISTS trg_parking_record_after_delete;
+DROP TRIGGER   IF EXISTS trg_parking_slot_before_insert;
+DROP TRIGGER   IF EXISTS trg_parking_slot_before_update;
+DROP TRIGGER   IF EXISTS trg_parking_lot_before_update;
+DROP TRIGGER   IF EXISTS trg_payment_before_insert;
+DROP TRIGGER   IF EXISTS trg_payment_before_update;
 
 DELIMITER $$
 
@@ -141,6 +147,10 @@ BEGIN
      LIMIT 1;
 
     IF v_owner_id IS NULL THEN
+        IF v_norm_email IS NOT NULL AND EXISTS (SELECT 1 FROM owner WHERE LOWER(email) = LOWER(v_norm_email)) THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Duplicate email: this email address is already registered to another owner.';
+        END IF;
         INSERT INTO owner (name, phone, email, address)
         VALUES (TRIM(p_owner_name), v_norm_phone, v_norm_email, NULLIF(TRIM(p_address), ''));
         SET v_owner_id = LAST_INSERT_ID();
@@ -593,6 +603,151 @@ BEGIN
            SET status = 'Vacant'
          WHERE slot_id = OLD.slot_id
            AND status = 'Occupied';
+    END IF;
+END$$
+
+-- 5. BEFORE UPDATE on parking_record: Validate slot reassignment on active sessions.
+CREATE TRIGGER trg_parking_record_before_update
+BEFORE UPDATE ON parking_record
+FOR EACH ROW
+BEGIN
+    DECLARE v_slot_status   ENUM('Vacant', 'Occupied', 'Reserved', 'Maintenance');
+    DECLARE v_slot_type     ENUM('Bike', 'Car', 'SUV', 'Truck');
+    DECLARE v_vehicle_type  ENUM('Bike', 'Car', 'SUV', 'Truck');
+
+    IF NEW.slot_id <> OLD.slot_id AND NEW.exit_time IS NULL THEN
+        SELECT status, slot_type
+          INTO v_slot_status, v_slot_type
+          FROM parking_slot
+         WHERE slot_id = NEW.slot_id;
+
+        SELECT vehicle_type
+          INTO v_vehicle_type
+          FROM vehicle
+         WHERE vehicle_id = NEW.vehicle_id;
+
+        IF v_slot_status <> 'Vacant' THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Cannot reassign: target slot is not Vacant.';
+        END IF;
+
+        IF v_vehicle_type <> v_slot_type THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Cannot reassign: vehicle type does not match target slot type.';
+        END IF;
+    END IF;
+END$$
+
+-- 6. BEFORE INSERT on parking_slot: Enforce parking_lot.total_capacity.
+CREATE TRIGGER trg_parking_slot_before_insert
+BEFORE INSERT ON parking_slot
+FOR EACH ROW
+BEGIN
+    DECLARE v_capacity       INT;
+    DECLARE v_current_slots  INT;
+
+    SELECT total_capacity INTO v_capacity
+      FROM parking_lot
+     WHERE lot_id = NEW.lot_id;
+
+    SELECT COUNT(*) INTO v_current_slots
+      FROM parking_slot
+     WHERE lot_id = NEW.lot_id;
+
+    IF v_current_slots >= v_capacity THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Capacity exceeded: cannot add more slots than parking_lot.total_capacity.';
+    END IF;
+END$$
+
+-- 7. BEFORE UPDATE on parking_slot: Block freeing/maintenance on an occupied bay.
+CREATE TRIGGER trg_parking_slot_before_update
+BEFORE UPDATE ON parking_slot
+FOR EACH ROW
+BEGIN
+    IF OLD.status = 'Occupied' AND NEW.status <> 'Occupied' THEN
+        IF EXISTS (
+            SELECT 1
+              FROM parking_record
+             WHERE slot_id = NEW.slot_id
+               AND exit_time IS NULL
+        ) THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Cannot change status: this slot currently has an active parked vehicle.';
+        END IF;
+    END IF;
+END$$
+
+-- 8. BEFORE UPDATE on parking_lot: Block shrinking capacity below existing slot count.
+CREATE TRIGGER trg_parking_lot_before_update
+BEFORE UPDATE ON parking_lot
+FOR EACH ROW
+BEGIN
+    DECLARE v_current_slots INT;
+
+    SELECT COUNT(*) INTO v_current_slots
+      FROM parking_slot
+     WHERE lot_id = NEW.lot_id;
+
+    IF NEW.total_capacity < v_current_slots THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot reduce total_capacity below the existing number of parking slots.';
+    END IF;
+END$$
+
+-- 9. BEFORE INSERT on payment: Enforce completed session, matching fee, and paid timestamp.
+CREATE TRIGGER trg_payment_before_insert
+BEFORE INSERT ON payment
+FOR EACH ROW
+BEGIN
+    DECLARE v_exit_time DATETIME;
+    DECLARE v_fee       DECIMAL(10, 2);
+
+    SELECT exit_time, fee
+      INTO v_exit_time, v_fee
+      FROM parking_record
+     WHERE record_id = NEW.record_id;
+
+    IF v_exit_time IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot record payment: parking session is not yet completed.';
+    END IF;
+
+    IF v_fee IS NOT NULL AND NEW.amount <> v_fee THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Payment amount must match the parking record fee.';
+    END IF;
+
+    IF NEW.payment_status = 'Paid' AND NEW.payment_time IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Payment time is required when payment_status is Paid.';
+    END IF;
+END$$
+
+-- 10. BEFORE UPDATE on payment: Prevent Paid -> Pending rollback and mismatched amount.
+CREATE TRIGGER trg_payment_before_update
+BEFORE UPDATE ON payment
+FOR EACH ROW
+BEGIN
+    DECLARE v_fee DECIMAL(10, 2);
+
+    IF OLD.payment_status = 'Paid' AND NEW.payment_status = 'Pending' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot revert a Paid payment back to Pending.';
+    END IF;
+
+    SELECT fee INTO v_fee
+      FROM parking_record
+     WHERE record_id = NEW.record_id;
+
+    IF v_fee IS NOT NULL AND NEW.amount <> v_fee THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Payment amount must match the parking record fee.';
+    END IF;
+
+    IF NEW.payment_status = 'Paid' AND NEW.payment_time IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Payment time is required when payment_status is Paid.';
     END IF;
 END$$
 

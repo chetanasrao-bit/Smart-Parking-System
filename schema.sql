@@ -3,12 +3,14 @@
 -- ============================================================================
 -- Design: 3NF normalized schema for time-based parking records, slot
 --         allocation, rate management, and payment tracking.
+-- Safe Setup: Uses CREATE DATABASE IF NOT EXISTS so existing data is NOT
+--             accidentally dropped. To wipe & reset a demo database, run
+--             reset_db.sql explicitly first.
 -- Run Order: 1 of 5 (schema.sql -> procedures_triggers.sql -> views.sql ->
 --                    sample_data.sql -> queries.sql)
 -- ============================================================================
 
-DROP DATABASE IF EXISTS smart_parking_db;
-CREATE DATABASE smart_parking_db
+CREATE DATABASE IF NOT EXISTS smart_parking_db
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
@@ -69,6 +71,11 @@ CREATE TABLE vehicle (
     CONSTRAINT fk_vehicle_owner
         FOREIGN KEY (owner_id) REFERENCES owner(owner_id)
         ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    -- Ensures every registered vehicle_type has a corresponding rate card
+    CONSTRAINT fk_vehicle_rate
+        FOREIGN KEY (vehicle_type) REFERENCES rate(vehicle_type)
+        ON UPDATE CASCADE
         ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
@@ -101,6 +108,11 @@ CREATE TABLE parking_slot (
     CONSTRAINT uq_lot_slot_number UNIQUE (lot_id, slot_number),
     CONSTRAINT fk_slot_lot
         FOREIGN KEY (lot_id) REFERENCES parking_lot(lot_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    -- Ensures every parking slot category matches a configured rate card
+    CONSTRAINT fk_slot_rate
+        FOREIGN KEY (slot_type) REFERENCES rate(vehicle_type)
         ON UPDATE CASCADE
         ON DELETE RESTRICT
 ) ENGINE=InnoDB;

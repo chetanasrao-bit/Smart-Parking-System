@@ -1088,7 +1088,6 @@
   </div>
 
   <script>
-    let authToken = localStorage.getItem("sp_auth_token") || "";
     let state = null;
     let activeLotId = 1;
     let selectedSlotId = null;
@@ -1114,18 +1113,14 @@
 
     async function api(path, payload = null) {
       const headers = {};
-      if (authToken) headers["X-Auth-Token"] = authToken;
       if (payload !== null) headers["Content-Type"] = "application/json";
       const res = await fetch(path, {
         method: payload !== null ? "POST" : "GET",
+        credentials: "same-origin",
         headers,
         body: payload !== null ? JSON.stringify(payload) : undefined
       });
       const data = await res.json();
-      if (res.status === 401 && authToken) {
-        authToken = "";
-        localStorage.removeItem("sp_auth_token");
-      }
       if (!res.ok) throw new Error(data.error || "Request failed");
       return data;
     }
@@ -1167,8 +1162,6 @@
             reg_number: document.getElementById("ld-reg").value.trim().toUpperCase()
           };
         const res = await api("/api/login", payload);
-        authToken = res.token;
-        localStorage.setItem("sp_auth_token", authToken);
         selectedSlotId = null;
         selectedDriverReg = res.session.reg_number || "";
         closeModal("login-modal");
@@ -1184,8 +1177,6 @@
       try {
         await api("/api/logout", {});
       } catch (_) { }
-      authToken = "";
-      localStorage.removeItem("sp_auth_token");
       selectedSlotId = null;
       selectedDriverReg = "";
       showBanner("Logged out.");
